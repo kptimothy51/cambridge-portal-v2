@@ -27,6 +27,7 @@ import {
 } from '@/lib/seed-0893';
 import PaperBulkImporter from '@/components/PaperBulkImporter';
 import OutcomeDrawer from '@/components/OutcomeDrawer';
+import TopicalWorksheetRunner from '@/components/TopicalWorksheetRunner';
 
 const LEVELS: Qualification[] = [
   'Year 7',
@@ -318,6 +319,7 @@ export default function PortalPage() {
 
   return (
     <main className="mx-auto max-w-5xl space-y-6 p-6 tabular-nums">
+      <div className="space-y-6 print:hidden">
       <header className="cme-callout flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
         <div className="space-y-1">
           <h1>Cambridge Made Easy Portal</h1>
@@ -543,6 +545,13 @@ export default function PortalPage() {
           paperKey={activeKey}
           paperLabel={activePaper.label}
           paperKind={activePaper.kind}
+        />
+      )}
+      </div>
+      {activePaper && activeKey && (
+        <TopicalWorksheetRunner
+          paperKey={activeKey}
+          paperLabel={activePaper.label}
         />
       )}
     </main>
