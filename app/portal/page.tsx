@@ -25,6 +25,7 @@ import {
   YEAR_8_0893_TOPICS,
   YEAR_9_0893_TOPICS,
 } from '@/lib/seed-0893';
+import PaperBulkImporter from '@/components/PaperBulkImporter';
 
 const LEVELS: Qualification[] = [
   'Year 7',
@@ -535,6 +536,13 @@ export default function PortalPage() {
           )}
         </div>
       </section>
+      {activePaper && activeKey && (
+        <PaperBulkImporter
+          paperKey={activeKey}
+          paperLabel={activePaper.label}
+          paperKind={activePaper.kind}
+        />
+      )}
     </main>
   );
 }
