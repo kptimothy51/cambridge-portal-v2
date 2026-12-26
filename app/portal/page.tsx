@@ -26,6 +26,7 @@ import {
   YEAR_9_0893_TOPICS,
 } from '@/lib/seed-0893';
 import PaperBulkImporter from '@/components/PaperBulkImporter';
+import OutcomeDrawer from '@/components/OutcomeDrawer';
 
 const LEVELS: Qualification[] = [
   'Year 7',
@@ -521,6 +522,7 @@ export default function PortalPage() {
                       <p className={isDone ? 'text-emerald-900' : 'text-slate-700'}>
                         {item.text}
                       </p>
+                      <OutcomeDrawer scopeKey={scopeKey} outcomeId={item.id} subtopic={item.subtopic} tier={item.tier} outcomeText={item.text} isMastered={isDone} onMarkMastered={(checked) => toggleOutcome(item.id, checked)} />
                     </div>
                   </label>
                   <button
