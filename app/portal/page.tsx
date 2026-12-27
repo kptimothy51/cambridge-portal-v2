@@ -28,6 +28,7 @@ import {
 import PaperBulkImporter from '@/components/PaperBulkImporter';
 import OutcomeDrawer from '@/components/OutcomeDrawer';
 import TopicalWorksheetRunner from '@/components/TopicalWorksheetRunner';
+import TrialTimerBanner from '@/components/TrialTimerBanner';
 import ConfidenceHeatmap from '@/components/ConfidenceHeatmap';
 
 const LEVELS: Qualification[] = [
@@ -454,6 +455,7 @@ export default function PortalPage() {
         })}
       </nav>
 
+        <TrialTimerBanner />
         {/* PORTAL_4_DASHBOARD */}
         {/* ROLE_AWARE_DASHBOARD */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

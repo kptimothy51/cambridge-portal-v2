@@ -1,0 +1,184 @@
+'use client';
+
+import { FormEvent, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { createClient } from '@supabase/supabase-js';
+
+function getBrowserSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+    '';
+  return createClient(url, key);
+}
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError('');
+    setMessage('');
+    setLoading(true);
+
+    try {
+      const supabase = getBrowserSupabase();
+      const params = new URLSearchParams(window.location.search);
+      const role = params.get('role') === 'parent' ? 'parent' : 'learner';
+
+      if (mode === 'signup') {
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+        });
+        if (signUpError) {
+          setError(signUpError.message);
+          return;
+        }
+        if (data.session) {
+          router.push('/portal?role=' + role);
+          return;
+        }
+        setMessage('Account created. Check your email to confirm, then sign in.');
+        setMode('signin');
+        return;
+      }
+
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (signInError) {
+        setError(signInError.message);
+        return;
+      }
+      router.push('/portal?role=' + role);
+    } catch {
+      setError('Could not reach Supabase. Check your .env.local keys.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 text-slate-900">
+      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#4f46e5]">
+            Cambridge Made Easy
+          </p>
+          <h1 className="text-lg font-bold text-slate-900">
+            {mode === 'signin' ? 'Sign in to your account' : 'Create your account'}
+          </h1>
+          <p className="text-xs text-slate-500">
+            Save your syllabus progress, notes, and diagnostic report.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('signin');
+              setError('');
+              setMessage('');
+            }}
+            className={
+              mode === 'signin'
+                ? 'rounded-md bg-[#4f46e5] py-1.5 text-xs font-semibold text-white'
+                : 'rounded-md py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100'
+            }
+          >
+            Sign in
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('signup');
+              setError('');
+              setMessage('');
+            }}
+            className={
+              mode === 'signup'
+                ? 'rounded-md bg-[#4f46e5] py-1.5 text-xs font-semibold text-white'
+                : 'rounded-md py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100'
+            }
+          >
+            Create account
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div>
+            <label htmlFor="login-email" className="block text-xs font-medium text-slate-700">
+              Email
+            </label>
+            <input
+              id="login-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="student@example.com"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#4f46e5] focus:outline-none focus:ring-2 focus:ring-[#4f46e5]/20"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="login-password" className="block text-xs font-medium text-slate-700">
+              Password
+            </label>
+            <input
+              id="login-password"
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 6 characters"
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#4f46e5] focus:outline-none focus:ring-2 focus:ring-[#4f46e5]/20"
+            />
+          </div>
+
+          {error !== '' && (
+            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+              {error}
+            </p>
+          )}
+
+          {message !== '' && (
+            <p className="rounded-lg bg-[#ecfdf5] px-3 py-2 text-xs font-medium text-emerald-900">
+              {message}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-lg bg-[#4f46e5] px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+          >
+            {loading
+              ? 'Please wait...'
+              : mode === 'signin'
+                ? 'Sign in'
+                : 'Create account'}
+          </button>
+        </form>
+
+        <div className="border-t border-slate-100 pt-3 text-center">
+          <Link href="/" className="text-xs font-medium text-slate-600 hover:text-[#4f46e5]">
+            Back to welcome page
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
+}
