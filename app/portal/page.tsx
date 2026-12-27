@@ -28,6 +28,7 @@ import {
 import PaperBulkImporter from '@/components/PaperBulkImporter';
 import OutcomeDrawer from '@/components/OutcomeDrawer';
 import TopicalWorksheetRunner from '@/components/TopicalWorksheetRunner';
+import ConfidenceHeatmap from '@/components/ConfidenceHeatmap';
 
 const LEVELS: Qualification[] = [
   'Year 7',
@@ -274,6 +275,9 @@ export default function PortalPage() {
   }
 
   function handleDeleteSelectedTopic() {
+  if (!window.confirm('Are you sure you want to delete this topic and its outcomes?')) {
+    return;
+  }
     if (!activeTopic) return;
     updateScopeTopics((c) => c.filter((t) => t.id !== activeTopic.id));
     setSelectedTopicId('');
@@ -302,6 +306,9 @@ export default function PortalPage() {
   }
 
   function handleDeleteOutcome(outcomeId: string) {
+  if (!window.confirm(`Are you sure you want to delete outcome ${outcomeId}?`)) {
+    return;
+  }
     if (!activeTopic) return;
     updateScopeTopics((c) =>
       c.map((t) =>
@@ -428,6 +435,7 @@ export default function PortalPage() {
         })}
       </nav>
 
+      <ConfidenceHeatmap topics={topics} activeTopicId={activeTopic?.id ?? ''} selectedSubtopic={selectedSubtopic} checkedOutcomes={checkedOutcomes} onSelectSubtopic={(topicId, sub) => { setSelectedTopicId(topicId); setSelectedSubtopic(sub); }} onMarkMastered={(outcomeId, checked) => toggleOutcome(outcomeId, checked)} />
       <section className="space-y-4 rounded-xl border border-blue-200 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2>01 - Concepts &amp; Learning Outcomes</h2>
