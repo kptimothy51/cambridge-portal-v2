@@ -31,6 +31,16 @@ export default function LoginPage() {
     }
   }, []);
 
+  function getNextPortalPath() {
+    if (
+      typeof window !== 'undefined' &&
+      window.sessionStorage.getItem('cambridge_portal_admin') === '1'
+    ) {
+      return '/portal?role=admin';
+    }
+    return '/portal?role=' + role;
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError('');
@@ -50,7 +60,7 @@ export default function LoginPage() {
           return;
         }
         if (data.session) {
-          router.push('/portal?role=' + role);
+          router.push(getNextPortalPath());
           return;
         }
         setMessage('Account created. Check your email to confirm, then sign in.');
@@ -66,7 +76,7 @@ export default function LoginPage() {
         setError(signInError.message);
         return;
       }
-      router.push('/portal?role=' + role);
+      router.push(getNextPortalPath());
     } catch {
       setError('Could not reach Supabase. Check your .env.local keys.');
     } finally {
