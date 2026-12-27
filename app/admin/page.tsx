@@ -13,6 +13,20 @@ interface ManagedUser {
   updated_at: string;
 }
 
+interface PaymentOrder {
+  id: string;
+  user_id: string;
+  user_email: string | null;
+  plan_code: string | null;
+  amount_usd: number | null;
+  seconds_granted: number | null;
+  network: string | null;
+  sender_phone: string | null;
+  transaction_ref: string | null;
+  status: string;
+  created_at: string;
+}
+
 function formatRemaining(row: ManagedUser): string {
   const now = Date.now();
   const trialMs = row.trial_ends_at ? new Date(row.trial_ends_at).getTime() : 0;
@@ -31,32 +45,75 @@ export default function AdminControlPage() {
   const [pin, setPin] = useState('');
   const [unlockedPin, setUnlockedPin] = useState('');
   const [users, setUsers] = useState<ManagedUser[]>([]);
+  const [orders, setOrders] = useState<PaymentOrder[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const loadUsers = useCallback(async (activePin: string): Promise<boolean> => {
+  const loadAll = useCallback(async (activePin: string): Promise<boolean> => {
     setError('');
-    const res = await fetch('/api/admin/users', {
-      headers: { 'x-admin-pin': activePin },
-      cache: 'no-store',
-    });
-    if (!res.ok) {
+    const [usersRes, ordersRes] = await Promise.all([
+      fetch('/api/admin/users', {
+        headers: { 'x-admin-pin': activePin },
+        cache: 'no-store',
+      }),
+      fetch('/api/admin/orders', {
+        headers: { 'x-admin-pin': activePin },
+        cache: 'no-store',
+      }),
+    ]);
+
+    if (!usersRes.ok) {
       setError('Incorrect PIN or failed to load users.');
       return false;
     }
-    const json = (await res.json()) as { users?: ManagedUser[] };
-    setUsers(json.users ?? []);
+
+    const usersJson = (await usersRes.json()) as { users?: ManagedUser[] };
+    setUsers(usersJson.users ?? []);
+
+    if (ordersRes.ok) {
+      const ordersJson = (await ordersRes.json()) as { orders?: PaymentOrder[] };
+      setOrders(ordersJson.orders ?? []);
+    }
     return true;
   }, []);
 
   async function handleUnlock(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const clean = pin.trim();
-    const ok = await loadUsers(clean);
+    const ok = await loadAll(clean);
     if (!ok) return;
     sessionStorage.setItem('cambridge_portal_admin', '1');
     setUnlockedPin(clean);
+  }
+
+  async function handleOrderAction(orderId: string, action: 'approve' | 'reject') {
+    setBusyId(orderId);
+    setNotice('');
+    setError('');
+    try {
+      const res = await fetch('/api/admin/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-pin': unlockedPin,
+        },
+        body: JSON.stringify({ orderId, action }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(json.error ?? 'Could not process order.');
+        return;
+      }
+      await loadAll(unlockedPin);
+      setNotice(
+        action === 'approve'
+          ? 'Payment approved and pass time credited!'
+          : 'Payment marked as rejected.'
+      );
+    } finally {
+      setBusyId(null);
+    }
   }
 
   async function updateUser(
@@ -80,7 +137,7 @@ export default function AdminControlPage() {
         setError(json.error ?? 'Could not update user.');
         return;
       }
-      await loadUsers(unlockedPin);
+      await loadAll(unlockedPin);
       setNotice('Updated user access.');
     } finally {
       setBusyId(null);
@@ -137,6 +194,8 @@ export default function AdminControlPage() {
     );
   }
 
+  const pendingOrders = orders.filter((o) => o.status === 'pending');
+
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900">
       <div className="mx-auto max-w-5xl space-y-5">
@@ -144,13 +203,13 @@ export default function AdminControlPage() {
           <div>
             <h1 className="font-bold text-slate-900">User Time &amp; Access Control</h1>
             <p className="text-slate-500">
-              Continuous timers run even after logout. Grant extra time, reset trials, or expire any account.
+              Approve MoMo / Airtel / dfcu receipts, grant extra time, reset trials, or expire accounts.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => loadUsers(unlockedPin)}
+              onClick={() => loadAll(unlockedPin)}
               className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
             >
               Refresh
@@ -176,6 +235,63 @@ export default function AdminControlPage() {
             {error}
           </p>
         )}
+
+        <section className="rounded-xl border border-amber-200 bg-white p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-bold text-slate-900">
+              {'Pending Payment Verifications (' + pendingOrders.length + ')'}
+            </h2>
+            <span className="text-slate-500">Verify SMS / Bank receipt before approving</span>
+          </div>
+
+          {pendingOrders.length === 0 ? (
+            <p className="text-slate-500">No pending payments right now.</p>
+          ) : (
+            <div className="space-y-2">
+              {pendingOrders.map((o) => (
+                <div
+                  key={o.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50/60 p-3"
+                >
+                  <div className="space-y-0.5">
+                    <p className="font-semibold text-slate-900">
+                      {(o.user_email ?? o.user_id) +
+                        ' · ' +
+                        (o.plan_code ?? 'pass') +
+                        ' ($' +
+                        Number(o.amount_usd ?? 0).toFixed(2) +
+                        ')'}
+                    </p>
+                    <p className="font-mono text-slate-700">
+                      {(o.network ?? 'Mobile Money') +
+                        ' · Ref: ' +
+                        (o.transaction_ref ?? 'N/A') +
+                        (o.sender_phone ? ' · From: ' + o.sender_phone : '')}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={busyId === o.id}
+                      onClick={() => handleOrderAction(o.id, 'approve')}
+                      className="rounded-md bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                    >
+                      Approve &amp; Credit
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === o.id}
+                      onClick={() => handleOrderAction(o.id, 'reject')}
+                      className="rounded-md border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
 
         <div className="space-y-2">
           {users.length === 0 ? (
@@ -260,7 +376,7 @@ export default function AdminControlPage() {
                     <button
                       type="button"
                       disabled={busyId === u.user_id}
-onClick={() => updateUser(u.user_id, { action: 'reset_trial' })}
+                      onClick={() => updateUser(u.user_id, { action: 'reset_trial' })}
                       className="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
                     >
                       Reset 1h

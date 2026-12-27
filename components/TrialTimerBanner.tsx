@@ -14,6 +14,13 @@ interface AccessResponse {
   remainingSeconds: number;
 }
 
+const UGX_EQUIVALENTS: Record<BillingPlan['code'], string> = {
+  pass_3h: 'UGX 3,800',
+  pass_12h: 'UGX 9,500',
+  pass_7d: 'UGX 37,000',
+  pass_30d: 'UGX 110,000',
+};
+
 function getBrowserSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
   const key =
@@ -46,10 +53,10 @@ export default function TrialTimerBanner() {
   const [secondsLeft, setSecondsLeft] = useState<number>(3600);
   const [showPlans, setShowPlans] = useState<boolean>(false);
   const [selectedPlan, setSelectedPlan] = useState<BillingPlan | null>(null);
-  const [payMethod, setPayMethod] = useState<'mobile_money' | 'card'>('mobile_money');
+  const [network, setNetwork] = useState<'MTN MoMo' | 'Airtel Money' | 'dfcu Bank'>('MTN MoMo');
   const [payerName, setPayerName] = useState<string>('');
   const [phoneNumber, setPhoneNumber] = useState<string>('');
-  const [cardLast4, setCardLast4] = useState<string>('');
+  const [transactionRef, setTransactionRef] = useState<string>('');
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<string>('');
@@ -90,38 +97,8 @@ export default function TrialTimerBanner() {
   }, []);
 
   useEffect(() => {
-    async function init() {
-      let verifiedPayment = false;
-      if (typeof window !== 'undefined') {
-        const params = new URLSearchParams(window.location.search);
-        const txRef = params.get('tx_ref');
-        if (txRef) {
-          const verifyRes = await fetch(
-            '/api/billing/verify?tx_ref=' + encodeURIComponent(txRef),
-            { cache: 'no-store' }
-          );
-          if (verifyRes.ok) {
-            const verifyJson = (await verifyRes.json()) as { verified?: boolean };
-            verifiedPayment = Boolean(verifyJson.verified);
-          }
-          params.delete('tx_ref');
-          const nextQuery = params.toString();
-          window.history.replaceState(
-            null,
-            '',
-            window.location.pathname + (nextQuery ? '?' + nextQuery : '')
-          );
-        }
-      }
-      const updated = await loadStatus();
-      if (verifiedPayment && updated) {
-        showNotification(
-          'Payment confirmed. Time remaining: ' + formatCountdown(updated.remainingSeconds) + '.'
-        );
-      }
-    }
-    init();
-  }, [loadStatus, showNotification]);
+    loadStatus();
+  }, [loadStatus]);
 
   useEffect(() => {
     if (!toast) return;
@@ -145,12 +122,12 @@ export default function TrialTimerBanner() {
     e.preventDefault();
     if (!selectedPlan) return;
 
-    if (payMethod === 'mobile_money' && phoneNumber.trim().length < 9) {
-      setError('Enter a valid MTN MoMo or Airtel Money phone number.');
+    if (payerName.trim().length < 2) {
+      setError('Enter the sender name shown on your payment.');
       return;
     }
-    if (payMethod === 'card' && payerName.trim().length < 2) {
-      setError('Enter the cardholder name to continue to card checkout.');
+    if (transactionRef.trim().length < 4) {
+      setError('Enter the Transaction ID / Reference from your SMS or bank receipt.');
       return;
     }
 
@@ -159,19 +136,11 @@ export default function TrialTimerBanner() {
     setFeedback('');
 
     try {
-      if (
-        typeof window !== 'undefined' &&
-        'Notification' in window &&
-        window.Notification.permission === 'default'
-      ) {
-        await window.Notification.requestPermission().catch(() => undefined);
-      }
-
       const supabase = getBrowserSupabase();
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (!token) {
-        setError('Please sign in first to buy a pass.');
+        setError('Please sign in first to submit a payment.');
         return;
       }
 
@@ -183,48 +152,32 @@ export default function TrialTimerBanner() {
         },
         body: JSON.stringify({
           planCode: selectedPlan.code,
-          paymentMethod: payMethod,
+          network,
           payerName: payerName.trim(),
           phoneNumber: phoneNumber.trim(),
-          cardLast4: cardLast4.replace(/\D/g, '').slice(-4),
+          transactionRef: transactionRef.trim(),
         }),
       });
 
       const json = (await res.json()) as {
         error?: string;
-        mode?: string;
-        checkoutUrl?: string;
-        planLabel?: string;
+        message?: string;
       };
 
       if (!res.ok) {
-        setError(json.error ?? 'Could not start checkout.');
+        setError(json.error ?? 'Could not submit payment.');
         return;
       }
-
-      if (json.mode === 'redirect' && json.checkoutUrl) {
-        window.location.href = json.checkoutUrl;
-        return;
-      }
-
-      const methodLabel =
-        payMethod === 'mobile_money'
-          ? 'Mobile Money (' + phoneNumber.trim() + ')'
-          : 'Card (' + payerName.trim() + ')';
-      const chosenLabel = json.planLabel ?? selectedPlan.label;
-      const chosenDuration = selectedPlan.durationLabel;
 
       setSelectedPlan(null);
       setShowPlans(false);
-      const updated = await loadStatus();
-      const totalText = updated
-        ? ' New balance: ' + formatCountdown(updated.remainingSeconds) + '.'
-        : '';
+      setTransactionRef('');
       showNotification(
-        '+' + chosenDuration + ' added (' + chosenLabel + ') via ' + methodLabel + '.' + totalText
+        json.message ??
+          'Payment submitted! Your pass will activate once your Transaction ID is verified.'
       );
     } catch {
-      setError('Network error starting checkout.');
+      setError('Network error submitting payment.');
     } finally {
       setBusyPlan(null);
     }
@@ -284,7 +237,7 @@ export default function TrialTimerBanner() {
           className="fixed right-4 top-4 z-50 flex max-w-sm items-start justify-between gap-3 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-[13.6px] font-medium text-red-700 shadow-lg"
         >
           <div>
-            <p className="text-[13.6px] font-semibold text-red-700">Time added</p>
+            <p className="text-[13.6px] font-semibold text-red-700">Payment submitted</p>
             <p className="mt-0.5 text-[13.6px] text-red-700">{toast}</p>
           </div>
           <button
@@ -359,7 +312,7 @@ export default function TrialTimerBanner() {
                     <div className="space-y-0.5">
                       <p className="text-[13.6px] font-semibold text-red-700">{plan.label}</p>
                       <p className="font-mono text-[13.6px] font-bold text-red-700 tabular-nums">
-                        {plan.amountLabel}
+                        {plan.amountLabel + ' (' + UGX_EQUIVALENTS[plan.code] + ')'}
                       </p>
                       <p className="text-[13.6px] text-red-600">{plan.note}</p>
                     </div>
@@ -386,11 +339,12 @@ export default function TrialTimerBanner() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[13.6px] font-semibold text-red-700">
-                    {'Payment details — ' +
-                      selectedPlan.label +
-                      ' (' +
+                    {'Send ' +
                       selectedPlan.amountLabel +
-                      ')'}
+                      ' (' +
+                      UGX_EQUIVALENTS[selectedPlan.code] +
+                      ') for ' +
+                      selectedPlan.label}
                   </p>
                   <button
                     type="button"
@@ -401,38 +355,66 @@ export default function TrialTimerBanner() {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPayMethod('mobile_money')}
-                    className={
-                      payMethod === 'mobile_money'
-                        ? 'rounded-md bg-red-600 px-3 py-1.5 text-[13.6px] font-semibold text-white'
-                        : 'rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-[13.6px] font-medium text-red-600'
-                    }
-                  >
-                    MTN MoMo / Airtel Money
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPayMethod('card')}
-                    className={
-                      payMethod === 'card'
-                        ? 'rounded-md bg-red-600 px-3 py-1.5 text-[13.6px] font-semibold text-white'
-                        : 'rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-[13.6px] font-medium text-red-600'
-                    }
-                  >
-                    Card (Visa / Mastercard)
-                  </button>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['MTN MoMo', 'Airtel Money', 'dfcu Bank'] as const).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setNetwork(item)}
+                      className={
+                        network === item
+                          ? 'rounded-md bg-red-600 px-3 py-1.5 text-[13.6px] font-semibold text-white'
+                          : 'rounded-md border border-red-300 bg-red-50 px-3 py-1.5 text-[13.6px] font-medium text-red-600'
+                      }
+                    >
+                      {item}
+                    </button>
+                  ))}
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-md border border-red-200 bg-red-50/70 p-3 text-[13.6px] text-red-700 space-y-1">
+                  {network === 'MTN MoMo' && (
+                    <>
+                      <p className="font-semibold">
+                        Send to MTN MoMo: <span className="font-mono">+256777353617</span>
+                      </p>
+                      <p>
+                        Registered Name: <span className="font-semibold">DROMA STEPHEN</span>
+                      </p>
+                    </>
+                  )}
+                  {network === 'Airtel Money' && (
+                    <>
+                      <p className="font-semibold">
+                        Send to Airtel Money: <span className="font-mono">+256757470763</span>
+                      </p>
+                      <p>
+                        Registered Name: <span className="font-semibold">NAKANJAKO MILLY</span>
+                      </p>
+                    </>
+                  )}
+                  {network === 'dfcu Bank' && (
+                    <>
+                      <p className="font-semibold">
+                        dfcu Bank Account: <span className="font-mono">01081089873889</span>
+                      </p>
+                      <p>
+                        Account Name: <span className="font-semibold">KAKOOZA TIMOTHY PERSIS</span>
+                      </p>
+                    </>
+                  )}
+                  <p className="text-red-600">
+                    After sending, enter the Transaction ID / Reference below to activate your pass.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
                     <label
                       htmlFor="payer-name"
                       className="block text-[13.6px] font-medium text-red-700"
                     >
-                      Full name
+                      Sender full name
                     </label>
                     <input
                       id="payer-name"
@@ -440,48 +422,45 @@ export default function TrialTimerBanner() {
                       required
                       value={payerName}
                       onChange={(e) => setPayerName(e.target.value)}
-                      placeholder="e.g. Timothy Persis"
+                      placeholder="e.g. Sarah Namukasa"
                       className="mt-1 w-full rounded-md border border-red-300 px-3 py-1.5 text-[13.6px] text-red-700 placeholder:text-red-300"
                     />
                   </div>
 
-                  {payMethod === 'mobile_money' ? (
-                    <div>
-                      <label
-                        htmlFor="payer-phone"
-                        className="block text-[13.6px] font-medium text-red-700"
-                      >
-                        Mobile Money number
-                      </label>
-                      <input
-                        id="payer-phone"
-                        type="tel"
-                        required
-                        value={phoneNumber}
-                        onChange={(e) => setPhoneNumber(e.target.value)}
-                        placeholder="+256 7XX XXX XXX"
-                        className="mt-1 w-full rounded-md border border-red-300 px-3 py-1.5 text-[13.6px] text-red-700 placeholder:text-red-300"
-                      />
-                    </div>
-                  ) : (
-                    <div>
-                      <label
-                        htmlFor="card-last4"
-                        className="block text-[13.6px] font-medium text-red-700"
-                      >
-                        Card last 4 digits
-                      </label>
-                      <input
-                        id="card-last4"
-                        type="text"
-                        maxLength={4}
-                        value={cardLast4}
-                        onChange={(e) => setCardLast4(e.target.value)}
-                        placeholder="4242"
-                        className="mt-1 w-full rounded-md border border-red-300 px-3 py-1.5 font-mono text-[13.6px] text-red-700 placeholder:text-red-300"
-                      />
-                    </div>
-                  )}
+                  <div>
+                    <label
+                      htmlFor="payer-phone"
+                      className="block text-[13.6px] font-medium text-red-700"
+                    >
+                      Sender phone (optional for bank)
+                    </label>
+                    <input
+                      id="payer-phone"
+                      type="tel"
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      placeholder="+256 7XX XXX XXX"
+                      className="mt-1 w-full rounded-md border border-red-300 px-3 py-1.5 text-[13.6px] text-red-700 placeholder:text-red-300"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="tx-ref"
+                      className="block text-[13.6px] font-medium text-red-700"
+                    >
+                      Transaction ID / Reference
+                    </label>
+                    <input
+                      id="tx-ref"
+                      type="text"
+                      required
+                      value={transactionRef}
+                      onChange={(e) => setTransactionRef(e.target.value)}
+                      placeholder="e.g. 29481047281"
+                      className="mt-1 w-full rounded-md border border-red-300 px-3 py-1.5 font-mono text-[13.6px] text-red-700 placeholder:text-red-300"
+                    />
+                  </div>
                 </div>
 
                 <button
@@ -490,8 +469,8 @@ export default function TrialTimerBanner() {
                   className="rounded-md bg-red-600 px-4 py-2 text-[13.6px] font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
                 >
                   {busyPlan !== null
-                    ? 'Processing...'
-                    : 'Pay ' + selectedPlan.amountLabel + ' & Add ' + selectedPlan.durationLabel}
+                    ? 'Submitting...'
+                    : 'Submit Payment for ' + selectedPlan.durationLabel}
                 </button>
               </form>
             )}

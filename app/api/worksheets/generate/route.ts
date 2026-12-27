@@ -1,5 +1,3 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
 import { PDFDocument } from 'pdf-lib';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -158,8 +156,7 @@ async function extractPageRange(params: {
   });
 }
 
-export async function POST(req: NextRequest) {
-    function promptWords(text: string): Set<string> {
+function promptWords(text: string): Set<string> {
   const cleaned = text
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, ' ')
@@ -199,10 +196,11 @@ function capSimilarAtTwo(
   return kept;
 }
 
+export async function POST(req: NextRequest) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return NextResponse.json(
-      { error: 'GEMINI_API_KEY is missing from .env.local' },
+      { error: 'GEMINI_API_KEY is missing from environment variables' },
       { status: 500 }
     );
   }
@@ -265,13 +263,25 @@ function capSimilarAtTwo(
     );
   }
 
+  const supabase = createAdminClient();
   const stamp = Date.now();
   const safeKey = paperKey.replace(/[^a-zA-Z0-9_-]/g, '_');
   const savedFileName = safeKey + '-' + stamp + '.pdf';
-  const worksheetsDir = path.join(process.cwd(), 'public', 'worksheets');
 
-  await mkdir(worksheetsDir, { recursive: true });
-  await writeFile(path.join(worksheetsDir, savedFileName), pdfBuffer);
+  const { error: uploadError } = await supabase.storage
+    .from('worksheets')
+    .upload(savedFileName, pdfBuffer, {
+      contentType: 'application/pdf',
+      upsert: true,
+    });
+
+  if (uploadError) {
+    return NextResponse.json(
+      { error: 'Failed to upload PDF to storage: ' + uploadError.message },
+      { status: 500 }
+    );
+  }
+
   const pdfUrl = '/worksheets/' + savedFileName;
 
   const geminiHost = ['generativelanguage', 'googleapis', 'com'].join('.');
@@ -327,7 +337,6 @@ function capSimilarAtTwo(
     markScheme: Array.isArray(q.markScheme) ? q.markScheme : [],
   }));
 
-  const supabase = createAdminClient();
   const { error: saveError } = await supabase.from('portal_state').upsert(
     {
       scope_key: paperKey,
