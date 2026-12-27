@@ -26,7 +26,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
-      <body className="bg-sky-50/40 font-sans text-[16px] leading-[1.6] text-slate-900 antialiased tabular-nums">
+      <body className="bg-sky-50/40 font-sans text-[13.6px] leading-[1.6] text-slate-900 antialiased tabular-nums">
         {children}
       </body>
     </html>

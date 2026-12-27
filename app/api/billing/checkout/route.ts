@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getBillingPlan } from '@/lib/billing-plans';
 import { createAdminClient } from '@/lib/supabase/server';
 
+const FLW_PAYMENTS_URL = ['https:/', 'https://flutterwave.com', 'v3', 'payments'].join('/');
+
 export async function POST(req: NextRequest) {
   try {
     const authHeader = req.headers.get('authorization') ?? '';
@@ -42,7 +44,7 @@ export async function POST(req: NextRequest) {
     const flwSecret = process.env.FLW_SECRET_KEY ?? '';
     if (flwSecret) {
       const origin = req.nextUrl.origin;
-      const flwRes = await fetch('https://flutterwave.com', {
+      const flwRes = await fetch(FLW_PAYMENTS_URL, {
         method: 'POST',
         headers: {
           Authorization: 'Bearer ' + flwSecret,

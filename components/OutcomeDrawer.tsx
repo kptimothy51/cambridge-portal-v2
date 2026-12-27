@@ -214,8 +214,8 @@ export default function OutcomeDrawer({
   }
 
   const toggleClass = open
-    ? 'mt-2 inline-flex items-center rounded-full border border-indigo-600 bg-indigo-600 px-3 py-1 text-xs font-semibold text-white transition'
-    : 'mt-2 inline-flex items-center rounded-full border border-blue-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-indigo-700 hover:bg-blue-50 transition';
+    ? 'mt-2 inline-flex items-center rounded-full border border-indigo-600 bg-indigo-600 px-3 py-1 text-[13.6px] font-semibold text-white transition'
+    : 'mt-2 inline-flex items-center rounded-full border border-blue-200 bg-sky-50 px-3 py-1 text-[13.6px] font-semibold text-indigo-700 hover:bg-blue-50 transition';
 
   return (
     <div className="w-full">
@@ -239,8 +239,8 @@ export default function OutcomeDrawer({
             ).map(([id, label]) => {
               const active = tab === id;
               const pillClass = active
-                ? 'rounded-full bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white transition'
-                : 'rounded-full border border-blue-200 bg-sky-50/70 px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-blue-50 transition';
+                ? 'rounded-full bg-indigo-600 px-3.5 py-1.5 text-[13.6px] font-semibold text-white transition'
+                : 'rounded-full border border-blue-200 bg-sky-50/70 px-3.5 py-1.5 text-[13.6px] font-semibold text-slate-700 hover:bg-blue-50 transition';
               return (
                 <button
                   key={id}
@@ -257,7 +257,7 @@ export default function OutcomeDrawer({
           {tab === 'explore' && (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-sky-50/60 p-3">
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-3.5 py-1.5 text-[13.6px] font-semibold text-white hover:bg-indigo-700">
                   <span>Upload PDF Notes</span>
                   <input
                     type="file"
@@ -270,7 +270,7 @@ export default function OutcomeDrawer({
                     }}
                   />
                 </label>
-                <span className="text-xs font-medium text-slate-600">
+                <span className="text-[13.6px] font-medium text-slate-600">
                   {genStatus ||
                     (lesson
                       ? 'Loaded saved PDF lesson'
@@ -285,7 +285,7 @@ export default function OutcomeDrawer({
 
               {lesson?.sorter && (
                 <div className="space-y-2.5 rounded-xl border border-blue-200 border-b-4 bg-white p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
+                  <p className="text-[13.6px] font-semibold uppercase tracking-wider text-indigo-700">
                     {lesson.sorter.title}
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -294,8 +294,8 @@ export default function OutcomeDrawer({
                       .map((it) => {
                         const active = pickedSorterItem === it.label;
                         const chipClass = active
-                          ? 'rounded-full border border-indigo-600 bg-indigo-600 px-3 py-1 text-xs font-semibold text-white'
-                          : 'rounded-full border border-blue-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-slate-800';
+                          ? 'rounded-full border border-indigo-600 bg-indigo-600 px-3 py-1 text-[13.6px] font-semibold text-white'
+                          : 'rounded-full border border-blue-200 bg-sky-50 px-3 py-1 text-[13.6px] font-semibold text-slate-800';
                         return (
                           <button
                             key={it.label}
@@ -326,7 +326,7 @@ export default function OutcomeDrawer({
                           onClick={() => placeGeneratedSorter(bucket)}
                           className="space-y-1.5 rounded-xl border border-blue-200 bg-sky-50/40 p-3 text-left hover:border-indigo-400"
                         >
-                          <span className="block text-xs font-semibold text-slate-700">
+                          <span className="block text-[13.6px] font-semibold text-slate-700">
                             {heading}
                           </span>
                           <div className="flex flex-wrap gap-1.5">
@@ -335,8 +335,8 @@ export default function OutcomeDrawer({
                                 key={it.label}
                                 className={
                                   it.bucket === bucket
-                                    ? 'cme-mastered rounded-full border px-2.5 py-0.5 text-xs font-semibold'
-                                    : 'rounded-full border border-rose-300 bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700'
+                                    ? 'cme-mastered rounded-full border px-2.5 py-0.5 text-[13.6px] font-semibold'
+                                    : 'rounded-full border border-rose-300 bg-rose-50 px-2.5 py-0.5 text-[13.6px] font-semibold text-rose-700'
                                 }
                               >
                                 {it.label}
@@ -351,7 +351,7 @@ export default function OutcomeDrawer({
               )}
 
               <div className="rounded-xl border border-blue-200 border-b-4 bg-sky-50/50 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
+                <p className="text-[13.6px] font-semibold uppercase tracking-wider text-indigo-700">
                   {conceptSteps[safeStep].label}
                 </p>
                 <p className="mt-1.5 text-slate-800">
@@ -363,11 +363,11 @@ export default function OutcomeDrawer({
                   type="button"
                   onClick={() => setStep((s) => Math.max(0, s - 1))}
                   disabled={safeStep === 0}
-                  className="rounded-full border border-blue-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
+                  className="rounded-full border border-blue-200 bg-white px-3.5 py-1.5 text-[13.6px] font-semibold text-slate-700 disabled:opacity-40"
                 >
                   Previous
                 </button>
-                <span className="text-xs font-semibold text-slate-500">
+                <span className="text-[13.6px] font-semibold text-slate-500">
                   Step {safeStep + 1} of {conceptSteps.length}
                 </span>
                 <button
@@ -376,7 +376,7 @@ export default function OutcomeDrawer({
                     setStep((s) => Math.min(conceptSteps.length - 1, s + 1))
                   }
                   disabled={safeStep === conceptSteps.length - 1}
-                  className="cme-btn-primary rounded-full px-3.5 py-1.5 text-xs font-semibold disabled:opacity-40"
+                  className="cme-btn-primary rounded-full px-3.5 py-1.5 text-[13.6px] font-semibold disabled:opacity-40"
                 >
                   Next Step
                 </button>
@@ -395,7 +395,7 @@ export default function OutcomeDrawer({
                         key={q.prompt}
                         className="space-y-2 rounded-xl border border-blue-200 bg-sky-50/40 p-3"
                       >
-                        <p className="text-sm font-medium text-slate-900">
+                        <p className="text-[13.6px] font-medium text-slate-900">
                           {q.prompt}
                         </p>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -403,10 +403,10 @@ export default function OutcomeDrawer({
                             const active = chosen === opt;
                             const optClass =
                               active && opt === q.answer
-                                ? 'cme-mastered rounded-xl border border-b-4 p-2.5 text-left text-xs font-semibold'
+                                ? 'cme-mastered rounded-xl border border-b-4 p-2.5 text-left text-[13.6px] font-semibold'
                                 : active
-                                  ? 'rounded-xl border border-rose-300 border-b-4 bg-rose-50 p-2.5 text-left text-xs font-semibold text-rose-800'
-                                  : 'rounded-xl border border-blue-200 border-b-4 bg-white p-2.5 text-left text-xs font-medium text-slate-800 hover:bg-sky-50';
+                                  ? 'rounded-xl border border-rose-300 border-b-4 bg-rose-50 p-2.5 text-left text-[13.6px] font-semibold text-rose-800'
+                                  : 'rounded-xl border border-blue-200 border-b-4 bg-white p-2.5 text-left text-[13.6px] font-medium text-slate-800 hover:bg-sky-50';
                             return (
                               <button
                                 key={opt}
@@ -428,7 +428,7 @@ export default function OutcomeDrawer({
                           })}
                         </div>
                         {chosen && (
-                          <p className="text-xs font-medium text-slate-700">
+                          <p className="text-[13.6px] font-medium text-slate-700">
                             {q.explanation}
                           </p>
                         )}
@@ -438,17 +438,17 @@ export default function OutcomeDrawer({
                 </div>
               )}
 
-              <p className="text-sm font-medium text-slate-800">
+              <p className="text-[13.6px] font-medium text-slate-800">
                 How confident are you with this outcome right now?
               </p>
               {checkChoices.map((choice, idx) => {
                 const picked = selectedChoice === idx;
                 const choiceClass =
                   picked && idx === 0
-                    ? 'cme-mastered w-full rounded-xl border border-b-4 p-3 text-left text-sm font-medium transition'
+                    ? 'cme-mastered w-full rounded-xl border border-b-4 p-3 text-left text-[13.6px] font-medium transition'
                     : picked
-                      ? 'w-full rounded-xl border border-indigo-400 border-b-4 bg-indigo-50 p-3 text-left text-sm font-medium text-indigo-900 transition'
-                      : 'w-full rounded-xl border border-blue-200 border-b-4 bg-white p-3 text-left text-sm font-medium text-slate-800 hover:bg-sky-50 transition';
+                      ? 'w-full rounded-xl border border-indigo-400 border-b-4 bg-indigo-50 p-3 text-left text-[13.6px] font-medium text-indigo-900 transition'
+                      : 'w-full rounded-xl border border-blue-200 border-b-4 bg-white p-3 text-left text-[13.6px] font-medium text-slate-800 hover:bg-sky-50 transition';
                 return (
                   <button
                     key={choice}
@@ -473,10 +473,10 @@ export default function OutcomeDrawer({
                   setNoteStatus('Idle');
                 }}
                 placeholder="Write a short formula, memory cue, or common mistake to avoid..."
-                className="w-full rounded-xl border border-blue-200 bg-white p-3 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none"
+                className="w-full rounded-xl border border-blue-200 bg-white p-3 text-[13.6px] text-slate-900 focus:border-indigo-600 focus:outline-none"
               />
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-emerald-700">
+                <span className="text-[13.6px] font-semibold text-emerald-700">
                   {noteStatus === 'Saved'
                     ? 'Saved to Supabase'
                     : noteStatus === 'Saving...'
@@ -486,7 +486,7 @@ export default function OutcomeDrawer({
                 <button
                   type="button"
                   onClick={handleSaveNote}
-                  className="cme-btn-primary rounded-full px-4 py-1.5 text-xs font-semibold"
+                  className="cme-btn-primary rounded-full px-4 py-1.5 text-[13.6px] font-semibold"
                 >
                   Save Note
                 </button>

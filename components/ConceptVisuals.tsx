@@ -24,10 +24,10 @@ function MantleConvectionWidget() {
   return (
     <div className="space-y-3 rounded-xl border border-blue-200 border-b-4 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
+        <span className="text-[13.6px] font-semibold uppercase tracking-wider text-indigo-700">
           Interactive Diagram · 9ESp.01 Mantle Convection
         </span>
-        <span className="rounded-full border border-blue-200 bg-sky-50 px-2.5 py-0.5 font-mono text-xs font-semibold text-blue-800">
+        <span className="rounded-full border border-blue-200 bg-sky-50 px-2.5 py-0.5 font-mono text-[13.6px] font-semibold text-blue-800">
           Heat: {heat}%
         </span>
       </div>
@@ -110,7 +110,7 @@ function MantleConvectionWidget() {
         </text>
       </svg>
 
-      <label className="block space-y-1 text-xs font-medium text-slate-700">
+      <label className="block space-y-1 text-[13.6px] font-medium text-slate-700">
         <span>Adjust mantle heat to move the plates:</span>
         <input
           type="range"
@@ -162,10 +162,10 @@ function CarbonCycleSorterWidget({
   return (
     <div className="space-y-3 rounded-xl border border-blue-200 border-b-4 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
+        <span className="text-[13.6px] font-semibold uppercase tracking-wider text-indigo-700">
           Interactive Sorter · 9ESc.01 Carbon Cycle
         </span>
-        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-800">
+        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[13.6px] font-semibold text-emerald-800">
           {correctCount}/{CARBON_PROCESSES.length} Sorted
         </span>
       </div>
@@ -198,8 +198,8 @@ function CarbonCycleSorterWidget({
           {unplaced.map((item) => {
             const active = selectedId === item.id;
             const chipClass = active
-              ? 'rounded-full border border-indigo-600 bg-indigo-600 px-3 py-1 text-xs font-semibold text-white'
-              : 'rounded-full border border-blue-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-slate-800 hover:bg-blue-50';
+              ? 'rounded-full border border-indigo-600 bg-indigo-600 px-3 py-1 text-[13.6px] font-semibold text-white'
+              : 'rounded-full border border-blue-200 bg-sky-50 px-3 py-1 text-[13.6px] font-semibold text-slate-800 hover:bg-blue-50';
             return (
               <button
                 key={item.id}
@@ -229,15 +229,15 @@ function CarbonCycleSorterWidget({
               onClick={() => placeInto(bucket)}
               className="space-y-1.5 rounded-xl border border-blue-200 bg-sky-50/40 p-3 text-left transition hover:border-indigo-400"
             >
-              <span className="block text-xs font-semibold text-slate-700">
+              <span className="block text-[13.6px] font-semibold text-slate-700">
                 {heading}
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {items.map((it) => {
                   const isRight = it.direction === bucket;
                   const tagClass = isRight
-                    ? 'cme-mastered rounded-full border px-2.5 py-0.5 text-xs font-semibold'
-                    : 'rounded-full border border-rose-300 bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700';
+                    ? 'cme-mastered rounded-full border px-2.5 py-0.5 text-[13.6px] font-semibold'
+                    : 'rounded-full border border-rose-300 bg-rose-50 px-2.5 py-0.5 text-[13.6px] font-semibold text-rose-700';
                   return (
                     <span key={it.id} className={tagClass}>
                       {it.label}
@@ -250,7 +250,7 @@ function CarbonCycleSorterWidget({
         })}
       </div>
 
-      <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
+      <div className="flex items-center justify-between gap-2 text-[13.6px] text-slate-600">
         <span>
           {selectedId
             ? 'Tap one of the two boxes above to place it.'

@@ -340,20 +340,20 @@ export default function TopicalWorksheetRunner({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-1">
           <h2>03 - Topical PDF Worksheet &amp; Session Report ({paperLabel})</h2>
-          <p className="text-sm text-slate-600">
+          <p className="text-[13.6px] text-slate-600">
             Paper key: <code>{paperKey}</code>
             {fileName ? ' - ' + fileName : ''}
           </p>
         </div>
         <div className="flex items-center gap-2 print:hidden">
-          <span className="rounded-full border border-blue-200 bg-sky-50 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-blue-800">
+          <span className="rounded-full border border-blue-200 bg-sky-50 px-3 py-1 text-[13.6px] font-semibold uppercase tracking-wider text-blue-800">
             {status}
           </span>
           {questions.length > 0 && (
             <button
               type="button"
               onClick={handleClearWorksheet}
-              className="rounded-full border border-rose-200 bg-white px-3 py-1 text-xs font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50"
+              className="rounded-full border border-rose-200 bg-white px-3 py-1 text-[13.6px] font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50"
             >
               Delete Uploaded Questions
             </button>
@@ -362,7 +362,7 @@ export default function TopicalWorksheetRunner({
       </div>
 
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-200 bg-sky-50/60 p-3 print:hidden">
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-[13.6px] font-semibold text-white hover:bg-indigo-700">
           <span>Upload Topical Questions PDF</span>
           <input
             type="file"
@@ -381,17 +381,17 @@ export default function TopicalWorksheetRunner({
           value={studentName}
           onChange={(e) => setStudentName(e.target.value)}
           placeholder="Student name (for printout)"
-          className="min-w-52 flex-1 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none"
+          className="min-w-52 flex-1 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-[13.6px] text-slate-900 focus:border-indigo-600 focus:outline-none"
         />
       </div>
 
       {marked && (
         <div className="cme-mastered flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
           <div className="space-y-0.5">
-            <p className="text-sm font-semibold">
+            <p className="text-[13.6px] font-semibold">
               Session Score: {totalAwarded} / {totalPossible} ({percent}%)
             </p>
-            <p className="text-xs">
+            <p className="text-[13.6px]">
               {studentName ? 'Student: ' + studentName + ' | ' : ''}
               Paper: {paperKey} | Date: {new Date().toLocaleDateString()}
             </p>
@@ -399,7 +399,7 @@ export default function TopicalWorksheetRunner({
           <button
             type="button"
             onClick={() => window.print()}
-            className="cme-btn-primary rounded-full px-4 py-2 text-xs font-semibold print:hidden"
+            className="cme-btn-primary rounded-full px-4 py-2 text-[13.6px] font-semibold print:hidden"
           >
             Print Session Report
           </button>
@@ -445,20 +445,20 @@ export default function TopicalWorksheetRunner({
                       <span className="cme-badge-core rounded border px-2 py-0.5">
                         {q.type}
                       </span>
-                      <span className="text-xs font-semibold text-slate-600">
+                      <span className="text-[13.6px] font-semibold text-slate-600">
                         [{q.marks} {q.marks === 1 ? 'mark' : 'marks'}]
                       </span>
                     </h3>
                     <div className="flex items-center gap-2">
                       {showAnswer && (
-                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-800">
+                        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[13.6px] font-semibold text-emerald-800">
                           {awarded} / {q.marks}
                         </span>
                       )}
                       <button
                         type="button"
                         onClick={() => handleDeleteQuestion(q.id)}
-                        className="rounded border border-rose-200 bg-white px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50 print:hidden"
+                        className="rounded border border-rose-200 bg-white px-2 py-0.5 text-[13.6px] font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50 print:hidden"
                       >
                         Delete
                       </button>
@@ -469,7 +469,7 @@ export default function TopicalWorksheetRunner({
 
                   {showDiagramFrame && (
                     <div className="space-y-1.5 rounded-xl border border-blue-200 bg-sky-50/40 p-2">
-                      <div className="flex items-center justify-between text-xs text-slate-600">
+                      <div className="flex items-center justify-between text-[13.6px] text-slate-600">
                         <span>Original PDF Diagram (Page {pageNum})</span>
                         <a
                           href={singlePageHref}
@@ -497,7 +497,7 @@ export default function TopicalWorksheetRunner({
                           [q.id]: !prev[q.id],
                         }))
                       }
-                      className="text-xs font-semibold text-indigo-700 underline print:hidden"
+                      className="text-[13.6px] font-semibold text-indigo-700 underline print:hidden"
                     >
                       {openPdfIds[q.id]
                         ? 'Hide PDF Page'
@@ -510,16 +510,16 @@ export default function TopicalWorksheetRunner({
                       {q.options.map((opt) => {
                         const picked = reply === opt;
                         let optClass =
-                          'rounded-xl border border-blue-200 border-b-4 bg-white p-2.5 text-left text-sm text-slate-800 hover:bg-sky-50';
+                          'rounded-xl border border-blue-200 border-b-4 bg-white p-2.5 text-left text-[13.6px] text-slate-800 hover:bg-sky-50';
                         if (showAnswer && isMcqMatch(opt, q.answer)) {
                           optClass =
-                            'cme-mastered rounded-xl border border-b-4 p-2.5 text-left text-sm font-semibold';
+                            'cme-mastered rounded-xl border border-b-4 p-2.5 text-left text-[13.6px] font-semibold';
                         } else if (showAnswer && picked && !mcqCorrect) {
                           optClass =
-                            'rounded-xl border border-rose-300 border-b-4 bg-rose-50 p-2.5 text-left text-sm font-semibold text-rose-800';
+                            'rounded-xl border border-rose-300 border-b-4 bg-rose-50 p-2.5 text-left text-[13.6px] font-semibold text-rose-800';
                         } else if (picked) {
                           optClass =
-                            'rounded-xl border border-indigo-600 border-b-4 bg-indigo-50 p-2.5 text-left text-sm font-semibold text-indigo-900';
+                            'rounded-xl border border-indigo-600 border-b-4 bg-indigo-50 p-2.5 text-left text-[13.6px] font-semibold text-indigo-900';
                         }
                         return (
                           <button
@@ -543,8 +543,8 @@ export default function TopicalWorksheetRunner({
                           {SYMBOL_GROUPS.map((group) => {
                             const isTab = group.label === currentSymbols.label;
                             const groupClass = isTab
-                              ? 'rounded-full bg-indigo-600 px-2.5 py-0.5 text-xs font-semibold text-white'
-                              : 'rounded-full border border-blue-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-700 hover:bg-blue-50';
+                              ? 'rounded-full bg-indigo-600 px-2.5 py-0.5 text-[13.6px] font-semibold text-white'
+                              : 'rounded-full border border-blue-200 bg-white px-2.5 py-0.5 text-[13.6px] font-semibold text-slate-700 hover:bg-blue-50';
                             return (
                               <button
                                 key={group.label}
@@ -562,7 +562,7 @@ export default function TopicalWorksheetRunner({
                               key={currentSymbols.label + '-' + sym}
                               type="button"
                               onClick={() => insertSymbol(q.id, sym)}
-                              className="rounded border border-blue-200 bg-white px-2 py-0.5 font-mono text-xs font-semibold text-slate-800 hover:border-indigo-400 hover:bg-indigo-50"
+                              className="rounded border border-blue-200 bg-white px-2 py-0.5 font-mono text-[13.6px] font-semibold text-slate-800 hover:border-indigo-400 hover:bg-indigo-50"
                             >
                               {sym}
                             </button>
@@ -580,14 +580,14 @@ export default function TopicalWorksheetRunner({
                           }))
                         }
                         placeholder="Type your working and final answer (use the Cambridge symbol bar above)..."
-                        className="w-full rounded-xl border border-blue-200 bg-white p-3 font-mono text-sm text-slate-900 focus:border-indigo-600 focus:outline-none"
+                        className="w-full rounded-xl border border-blue-200 bg-white p-3 font-mono text-[13.6px] text-slate-900 focus:border-indigo-600 focus:outline-none"
                       />
 
                       <button
                         type="button"
                         onClick={() => revealOne(q)}
                         disabled={!hasAttempt}
-                        className="rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-40 print:hidden"
+                        className="rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-[13.6px] font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-40 print:hidden"
                       >
                         {showAnswer
                           ? 'Answer Shown Below'
@@ -597,13 +597,13 @@ export default function TopicalWorksheetRunner({
                   )}
 
                   {showAnswer && (
-                    <div className="cme-callout space-y-2 rounded-xl border p-3 text-sm">
+                    <div className="cme-callout space-y-2 rounded-xl border p-3 text-[13.6px]">
                       <p className="font-semibold">
                         Mark Scheme Answer: {q.answer}
                       </p>
                       {q.type === 'structured' && q.markScheme.length > 0 && (
                         <div className="space-y-1.5">
-                          <p className="text-xs font-semibold uppercase tracking-wider text-blue-900">
+                          <p className="text-[13.6px] font-semibold uppercase tracking-wider text-blue-900">
                             Tick each marking point earned:
                           </p>
                           {q.markScheme.map((line, lineIdx) => {
@@ -611,7 +611,7 @@ export default function TopicalWorksheetRunner({
                             return (
                               <label
                                 key={tickKey}
-                                className="flex cursor-pointer items-start gap-2 text-xs text-slate-800"
+                                className="flex cursor-pointer items-start gap-2 text-[13.6px] text-slate-800"
                               >
                                 <input
                                   type="checkbox"
@@ -631,7 +631,7 @@ export default function TopicalWorksheetRunner({
                         </div>
                       )}
                       {q.type === 'mcq' && q.markScheme.length > 0 && (
-                        <p className="text-xs text-slate-700">
+                        <p className="text-[13.6px] text-slate-700">
                           {q.markScheme.join(' ')}
                         </p>
                       )}
@@ -641,13 +641,13 @@ export default function TopicalWorksheetRunner({
 
                 {showTenCheckpoint && (
                   <div className="cme-callout flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 print:hidden">
-                    <span className="text-xs font-semibold">
+                    <span className="text-[13.6px] font-semibold">
                       Checkpoint: Questions {blockStart + 1} to {qIndex + 1}
                     </span>
                     <button
                       type="button"
                       onClick={() => revealTenBlock(blockStart, qIndex)}
-                      className="cme-btn-primary rounded-full px-3.5 py-1.5 text-xs font-semibold"
+                      className="cme-btn-primary rounded-full px-3.5 py-1.5 text-[13.6px] font-semibold"
                     >
                       Show Correct Answers (Q{blockStart + 1}–Q{qIndex + 1})
                     </button>
@@ -661,21 +661,21 @@ export default function TopicalWorksheetRunner({
             <button
               type="button"
               onClick={handleMarkWork}
-              className="cme-btn-primary rounded-full px-5 py-2 text-sm font-semibold"
+              className="cme-btn-primary rounded-full px-5 py-2 text-[13.6px] font-semibold"
             >
               Mark My Work
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="rounded-full border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100"
+              className="rounded-full border border-indigo-200 bg-indigo-50 px-4 py-2 text-[13.6px] font-semibold text-indigo-700 hover:bg-indigo-100"
             >
               Print Session Report
             </button>
             <button
               type="button"
               onClick={handleResetAttempt}
-              className="rounded-full border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-sky-50"
+              className="rounded-full border border-blue-200 bg-white px-4 py-2 text-[13.6px] font-semibold text-slate-700 hover:bg-sky-50"
             >
               Reset Attempt
             </button>

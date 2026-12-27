@@ -33,7 +33,45 @@ export async function GET(req: NextRequest) {
   });
 }
 
+
+async function checkWriteAccess(req: Request): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+  const authHeader = req.headers.get('authorization') ?? '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (!token) {
+    if (process.env.ENFORCE_AUTH_ON_PORTAL_WRITE === 'true') {
+      return { ok: false, status: 401, error: 'Please sign in to save changes.' };
+    }
+    return { ok: true };
+  }
+  const admin = createAdminClient();
+  const { data: userData, error: userError } = await admin.auth.getUser(token);
+  if (userError || !userData.user) {
+    return { ok: false, status: 401, error: 'Invalid session. Please sign in again.' };
+  }
+  const { data: access } = await admin
+    .from('user_access')
+    .select('trial_ends_at, paid_until')
+    .eq('user_id', userData.user.id)
+    .maybeSingle();
+  if (!access) return { ok: true };
+  const nowMs = Date.now();
+  const trialMs = access.trial_ends_at ? new Date(access.trial_ends_at).getTime() : 0;
+  const paidMs = access.paid_until ? new Date(access.paid_until).getTime() : 0;
+  if (nowMs >= Math.max(trialMs, paidMs)) {
+    return {
+      ok: false,
+      status: 402,
+      error: 'Your trial or pass has expired. Choose a time pass to keep saving progress.',
+    };
+  }
+  return { ok: true };
+}
 export async function POST(req: NextRequest) {
+  const accessCheck = await checkWriteAccess(req);
+  if (!accessCheck.ok) {
+    return NextResponse.json({ error: accessCheck.error }, { status: accessCheck.status });
+  }
+
   let body: {
     scope_key?: string;
     paper_tab?: string;

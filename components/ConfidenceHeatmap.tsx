@@ -325,12 +325,12 @@ export default function ConfidenceHeatmap({
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <h3 className="text-[13.6px] font-semibold uppercase tracking-wide text-slate-600">
               {'Learning Outcomes' +
                 (hasTierChoice ? ' (' + selectedTier + ')' : '') +
                 (selectedSubtopic ? ' — ' + selectedSubtopic : '')}
             </h3>
-            <span className="text-[11px] text-slate-400 tabular-nums">
+            <span className="text-[13.6px] text-slate-400 tabular-nums">
               {rows.length} shown (scroll)
             </span>
           </div>
@@ -343,8 +343,8 @@ export default function ConfidenceHeatmap({
                   onClick={() => setSelectedTier('Core')}
                   className={
                     selectedTier === 'Core'
-                      ? 'rounded-md bg-[#4f46e5] px-3 py-1 text-xs font-medium text-white'
-                      : 'rounded-md px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100'
+                      ? 'rounded-md bg-[#4f46e5] px-3 py-1 text-[13.6px] font-medium text-white'
+                      : 'rounded-md px-3 py-1 text-[13.6px] font-medium text-slate-600 hover:bg-slate-100'
                   }
                 >
                   Core
@@ -354,22 +354,22 @@ export default function ConfidenceHeatmap({
                   onClick={() => setSelectedTier('Extended')}
                   className={
                     selectedTier === 'Extended'
-                      ? 'rounded-md bg-[#4f46e5] px-3 py-1 text-xs font-medium text-white'
-                      : 'rounded-md px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100'
+                      ? 'rounded-md bg-[#4f46e5] px-3 py-1 text-[13.6px] font-medium text-white'
+                      : 'rounded-md px-3 py-1 text-[13.6px] font-medium text-slate-600 hover:bg-slate-100'
                   }
                 >
                   Extended
                 </button>
               </div>
             )}
-            <div className="rounded-full bg-[#eff6ff] px-3 py-1 text-xs font-medium text-[#4f46e5] tabular-nums">
+            <div className="rounded-full bg-[#eff6ff] px-3 py-1 text-[13.6px] font-medium text-[#4f46e5] tabular-nums">
               {masteredCount} mastered · {partialCount} partial / {totalCount} ({pct}%)
             </div>
           </div>
         </div>
 
         {rows.length === 0 ? (
-          <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-[13.6px] text-slate-600">
             No syllabus outcomes found for this selection.
           </p>
         ) : (
@@ -393,34 +393,34 @@ export default function ConfidenceHeatmap({
                     : 'flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2 transition border-slate-200 bg-slate-50/70';
               const badgeClass =
                 tierLabel === 'Extended'
-                  ? 'rounded px-1.5 py-0.5 text-[10px] font-medium bg-slate-200 text-slate-800'
-                  : 'rounded px-1.5 py-0.5 text-[10px] font-medium bg-[#eff6ff] text-[#4f46e5]';
+                  ? 'rounded px-1.5 py-0.5 text-[13.6px] font-medium bg-slate-200 text-slate-800'
+                  : 'rounded px-1.5 py-0.5 text-[13.6px] font-medium bg-[#eff6ff] text-[#4f46e5]';
               const masterClass =
                 row.state === 'mastered'
-                  ? 'rounded-md px-2.5 py-1.5 text-xs font-medium transition cursor-default bg-emerald-600 text-white'
-                  : 'rounded-md px-2.5 py-1.5 text-xs font-medium transition bg-[#4f46e5] text-white hover:bg-indigo-700';
+                  ? 'rounded-md px-2.5 py-1.5 text-[13.6px] font-medium transition cursor-default bg-emerald-600 text-white'
+                  : 'rounded-md px-2.5 py-1.5 text-[13.6px] font-medium transition bg-[#4f46e5] text-white hover:bg-indigo-700';
               const partialClass =
                 row.state === 'partial'
-                  ? 'rounded-md border px-2.5 py-1.5 text-xs font-medium transition cursor-default border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]'
-                  : 'rounded-md border px-2.5 py-1.5 text-xs font-medium transition border-indigo-200 bg-white text-[#4f46e5] hover:bg-[#eff6ff]';
+                  ? 'rounded-md border px-2.5 py-1.5 text-[13.6px] font-medium transition cursor-default border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]'
+                  : 'rounded-md border px-2.5 py-1.5 text-[13.6px] font-medium transition border-indigo-200 bg-white text-[#4f46e5] hover:bg-[#eff6ff]';
               const uncheckClass =
                 row.state !== 'none'
-                  ? 'rounded-md border px-2.5 py-1.5 text-xs font-medium transition border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
-                  : 'rounded-md border px-2.5 py-1.5 text-xs font-medium transition cursor-not-allowed border-slate-200 bg-white text-slate-400';
+                  ? 'rounded-md border px-2.5 py-1.5 text-[13.6px] font-medium transition border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                  : 'rounded-md border px-2.5 py-1.5 text-[13.6px] font-medium transition cursor-not-allowed border-slate-200 bg-white text-slate-400';
 
               return (
                 <li key={row.rowKey} className={liClass}>
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-[11px] font-semibold text-slate-800">
+                      <span className="font-mono text-[13.6px] font-semibold text-slate-800">
                         {row.ids.join(' / ')}
                       </span>
                       <span className={badgeClass}>{tierLabel}</span>
-                      <span className="text-[11px] text-slate-500">{row.subtopic}</span>
+                      <span className="text-[13.6px] text-slate-500">{row.subtopic}</span>
                     </div>
-                    <p className="text-xs text-slate-800">{row.cleanText}</p>
+                    <p className="text-[13.6px] text-slate-800">{row.cleanText}</p>
                     {refText !== '' && (
-                      <p className="font-mono text-[11px] text-slate-500">{refText}</p>
+                      <p className="font-mono text-[13.6px] text-slate-500">{refText}</p>
                     )}
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
@@ -458,10 +458,10 @@ export default function ConfidenceHeatmap({
 
       <div className="space-y-2 border-t border-slate-100 pt-3">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">
+          <h2 className="text-[13.6px] font-semibold text-slate-900">
             {'Confidence Heatmap' + (activeTopic ? ' — ' + activeTopic.title : '')}
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-[13.6px] text-slate-500">
             Emerald = fully mastered, Soft Blue = partially mastered or in progress.
           </p>
         </div>
@@ -492,12 +492,12 @@ export default function ConfidenceHeatmap({
                   className={'rounded-lg border p-3 text-left transition ' + tone + ring}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-semibold">{cell.subtopic}</span>
-                    <span className="shrink-0 font-mono text-[11px] tabular-nums">
+                    <span className="truncate text-[13.6px] font-semibold">{cell.subtopic}</span>
+                    <span className="shrink-0 font-mono text-[13.6px] tabular-nums">
                       {cell.mastered}M · {cell.partial}P / {cell.total}
                     </span>
                   </div>
-                  <p className="mt-0.5 truncate text-[11px] text-slate-500">{cell.topicTitle}</p>
+                  <p className="mt-0.5 truncate text-[13.6px] text-slate-500">{cell.topicTitle}</p>
                   <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
                     <div
                       className={'h-full transition-all ' + bar}
@@ -514,27 +514,27 @@ export default function ConfidenceHeatmap({
       <div className="space-y-3 border-t border-slate-100 pt-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-[13.6px] font-semibold text-slate-900">
               {'Diagnostic Report' +
                 (activeTopic ? ' — ' + activeTopic.title : '') +
                 (hasTierChoice ? ' (' + selectedTier + ')' : '')}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-[13.6px] text-slate-500">
               Updates automatically from your Mastered and Partially Mastered selections.
             </p>
           </div>
-          <div className="rounded-full bg-[#eff6ff] px-3 py-1 text-xs font-medium text-[#4f46e5] tabular-nums">
+          <div className="rounded-full bg-[#eff6ff] px-3 py-1 text-[13.6px] font-medium text-[#4f46e5] tabular-nums">
             {'Readiness: ' + pct + '%'}
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <div className="rounded-lg border border-emerald-200 bg-[#ecfdf5] p-3 space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-emerald-900">
+            <h3 className="text-[13.6px] font-semibold uppercase tracking-wide text-emerald-900">
               {'Strengths (' + report.strengths.length + ')'}
             </h3>
             {report.strengths.length === 0 ? (
-              <p className="text-xs text-emerald-900/80">
+              <p className="text-[13.6px] text-emerald-900/80">
                 Mark outcomes as Mastered above to populate your strongest subtopics.
               </p>
             ) : (
@@ -542,10 +542,10 @@ export default function ConfidenceHeatmap({
                 {report.strengths.map((item) => (
                   <li
                     key={item.key}
-                    className="flex items-center justify-between gap-2 text-xs text-emerald-950"
+                    className="flex items-center justify-between gap-2 text-[13.6px] text-emerald-950"
                   >
                     <span className="truncate font-medium">{item.subtopic}</span>
-                    <span className="shrink-0 font-mono text-[11px] tabular-nums">
+                    <span className="shrink-0 font-mono text-[13.6px] tabular-nums">
                       {item.pct + '%'}
                     </span>
                   </li>
@@ -555,11 +555,11 @@ export default function ConfidenceHeatmap({
           </div>
 
           <div className="rounded-lg border border-indigo-200 bg-[#eff6ff] p-3 space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-[#4f46e5]">
+            <h3 className="text-[13.6px] font-semibold uppercase tracking-wide text-[#4f46e5]">
               {'Weaknesses & Priority Gaps (' + report.weaknesses.length + ')'}
             </h3>
             {report.weaknesses.length === 0 ? (
-              <p className="text-xs text-slate-700">
+              <p className="text-[13.6px] text-slate-700">
                 No subtopics below 50% in this view. Keep drilling mixed past-paper questions.
               </p>
             ) : (
@@ -567,10 +567,10 @@ export default function ConfidenceHeatmap({
                 {report.weaknesses.slice(0, 6).map((item) => (
                   <li
                     key={item.key}
-                    className="flex items-center justify-between gap-2 text-xs text-slate-900"
+                    className="flex items-center justify-between gap-2 text-[13.6px] text-slate-900"
                   >
                     <span className="truncate font-medium">{item.subtopic}</span>
-                    <span className="shrink-0 font-mono text-[11px] tabular-nums">
+                    <span className="shrink-0 font-mono text-[13.6px] tabular-nums">
                       {item.pct + '%'}
                     </span>
                   </li>
@@ -581,11 +581,11 @@ export default function ConfidenceHeatmap({
         </div>
 
         <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+          <h3 className="text-[13.6px] font-semibold uppercase tracking-wide text-slate-700">
             Recommended Study Strategies
           </h3>
           {report.strategies.length === 0 ? (
-            <p className="text-xs text-slate-700">
+            <p className="text-[13.6px] text-slate-700">
               All outcomes in this topic are marked Mastered. Switch to 03 · Worksheets for a timed full-topic check.
             </p>
           ) : (
@@ -593,11 +593,11 @@ export default function ConfidenceHeatmap({
               {report.strategies.map((st) => (
                 <li
                   key={st.subtopic}
-                  className="rounded-md border border-slate-200 bg-white p-2.5 text-xs space-y-1"
+                  className="rounded-md border border-slate-200 bg-white p-2.5 text-[13.6px] space-y-1"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-semibold text-slate-900">{st.subtopic}</span>
-                    <span className="font-mono text-[11px] text-[#4f46e5]">{st.status}</span>
+                    <span className="font-mono text-[13.6px] text-[#4f46e5]">{st.status}</span>
                   </div>
                   <p className="text-slate-600">{'Focus: ' + st.focusText}</p>
                   <p className="text-slate-800">{st.action}</p>

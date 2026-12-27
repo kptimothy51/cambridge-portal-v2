@@ -350,12 +350,12 @@ export default function PortalPage() {
       <header className="cme-callout flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
         <div className="space-y-1">
           <h1>Cambridge Made Easy Portal</h1>
-          <p className="text-sm text-blue-900/80">
+          <p className="text-[13.6px] text-blue-900/80">
             Isolated storage key: <code>{activeKey}</code>
           </p>
         </div>
         <span
-          className={`rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-[0.04em] ${
+          className={`rounded-full border px-3 py-1 text-[13.6px] font-semibold uppercase tracking-[0.04em] ${
             syncLabel === 'Saved'
               ? 'cme-mastered'
               : 'border-blue-200 bg-white text-blue-800'
@@ -366,7 +366,7 @@ export default function PortalPage() {
       </header>
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="block space-y-1">
-          <span className="text-sm font-medium text-slate-700">
+          <span className="text-[13.6px] font-medium text-slate-700">
             Qualification / Year
           </span>
           <select
@@ -383,7 +383,7 @@ export default function PortalPage() {
         </label>
 
         <label className="block space-y-1">
-          <span className="text-sm font-medium text-slate-700">Subject</span>
+          <span className="text-[13.6px] font-medium text-slate-700">Subject</span>
           <select
             value={activeSubject?.code ?? ''}
             onChange={(e) => handleSubjectChange(e.target.value)}
@@ -398,7 +398,7 @@ export default function PortalPage() {
         </label>
 
         <label className="block space-y-1">
-          <span className="text-sm font-medium text-slate-700">Topic</span>
+          <span className="text-[13.6px] font-medium text-slate-700">Topic</span>
           <select
             value={activeTopic?.id ?? ''}
             onChange={(e) => {
@@ -420,7 +420,7 @@ export default function PortalPage() {
         </label>
 
         <label className="block space-y-1">
-          <span className="text-sm font-medium text-slate-700">Subtopic</span>
+          <span className="text-[13.6px] font-medium text-slate-700">Subtopic</span>
           <select
             value={selectedSubtopic}
             onChange={(e) => setSelectedSubtopic(e.target.value)}
@@ -458,7 +458,7 @@ export default function PortalPage() {
         <TrialTimerBanner />
         {/* PORTAL_4_DASHBOARD */}
         {/* ROLE_AWARE_DASHBOARD */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[13.6px]">
           <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-700">
             <span>{isParent ? 'Parent / Teacher view (read-only)' : 'Learner mode'}</span>
           </div>
@@ -475,8 +475,8 @@ export default function PortalPage() {
             onClick={() => setActiveSection('heatmap')}
             className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'heatmap' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
           >
-            <div className="text-[11px] font-semibold uppercase tracking-wide">Heatmap</div>
-            <div className="mt-0.5 text-xs opacity-80">{isParent ? 'Read-only report' : 'Mastery & tier'}</div>
+            <div className="text-[13.6px] font-semibold uppercase tracking-wide">Heatmap</div>
+            <div className="mt-0.5 text-[13.6px] opacity-80">{isParent ? 'Read-only report' : 'Mastery & tier'}</div>
           </button>
           {!isParent && (
             <button
@@ -484,8 +484,8 @@ export default function PortalPage() {
               onClick={() => setActiveSection('outcomes')}
               className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'outcomes' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
             >
-              <div className="text-[11px] font-semibold uppercase tracking-wide">01 � Outcomes</div>
-              <div className="mt-0.5 text-xs opacity-80">Concepts &amp; LOs</div>
+              <div className="text-[13.6px] font-semibold uppercase tracking-wide">01 � Outcomes</div>
+              <div className="mt-0.5 text-[13.6px] opacity-80">Concepts &amp; LOs</div>
             </button>
           )}
           {isAdmin && (
@@ -494,8 +494,8 @@ export default function PortalPage() {
               onClick={() => setActiveSection('questions')}
               className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'questions' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
             >
-              <div className="text-[11px] font-semibold uppercase tracking-wide">02 � Paper Bank</div>
-              <div className="mt-0.5 text-xs opacity-80">Bulk import</div>
+              <div className="text-[13.6px] font-semibold uppercase tracking-wide">02 � Paper Bank</div>
+              <div className="mt-0.5 text-[13.6px] opacity-80">Bulk import</div>
             </button>
           )}
           <button
@@ -503,8 +503,8 @@ export default function PortalPage() {
             onClick={() => setActiveSection('worksheets')}
             className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'worksheets' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
           >
-            <div className="text-[11px] font-semibold uppercase tracking-wide">03 � Worksheets</div>
-            <div className="mt-0.5 text-xs opacity-80">{isParent ? 'Session report' : 'PDF runner'}</div>
+            <div className="text-[13.6px] font-semibold uppercase tracking-wide">03 � Worksheets</div>
+            <div className="mt-0.5 text-[13.6px] opacity-80">{isParent ? 'Session report' : 'PDF runner'}</div>
           </button>
           {isAdmin && (
             <button
@@ -512,18 +512,18 @@ export default function PortalPage() {
               onClick={() => setActiveSection('all')}
               className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'all' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
             >
-              <div className="text-[11px] font-semibold uppercase tracking-wide">Show All</div>
-              <div className="mt-0.5 text-xs opacity-80">Stacked view</div>
+              <div className="text-[13.6px] font-semibold uppercase tracking-wide">Show All</div>
+              <div className="mt-0.5 text-[13.6px] opacity-80">Stacked view</div>
             </button>
           )}
         </div>
 
         {/* PORTAL_SECTION_PREVIEW */}
-        <div className="rounded-xl border border-indigo-100 bg-[#eff6ff] px-4 py-3 text-xs text-slate-800">
+        <div className="rounded-xl border border-indigo-100 bg-[#eff6ff] px-4 py-3 text-[13.6px] text-slate-800">
           {activeSection === null && (
             <div>
               <p className="font-semibold text-[#4f46e5]">Select a dashboard card above to open that workspace below</p>
-              <p className="mt-0.5 text-slate-600">Heatmap checks mastery &amp; generates your diagnostic report � 01 edits concepts &amp; outcomes � 02 imports paper questions � 03 runs topical PDF worksheets.</p>
+              <p className="mt-0.5 text-slate-600">Heatmap checks mastery &amp; generates your diagnostic report � 01 edits concepts &amp; outcomes � 02 imports paper questions � 03 runs topical PDF worksheets. Timer runs continuously once started (logging out does not pause it).</p>
             </div>
           )}
           {activeSection === 'heatmap' && (
@@ -571,7 +571,7 @@ export default function PortalPage() {
             type="button"
             onClick={handleDeleteSelectedTopic}
             disabled={!activeTopic}
-            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50 disabled:opacity-40"
+            className="rounded-lg border border-rose-200 px-3 py-1.5 text-[13.6px] font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50 disabled:opacity-40"
           >
             Delete Selected Topic
           </button>
@@ -647,7 +647,7 @@ export default function PortalPage() {
               const badgeClass =
                 item.tier === 'Core'
                   ? 'rounded border px-2 py-0.5 cme-badge-core'
-                  : 'rounded border px-2 py-0.5 border-indigo-200 bg-indigo-50 text-xs font-semibold uppercase tracking-wider text-indigo-700';
+                  : 'rounded border px-2 py-0.5 border-indigo-200 bg-indigo-50 text-[13.6px] font-semibold uppercase tracking-wider text-indigo-700';
               return (
                 <div key={item.id} className={rowClass}>
                   <label className="flex flex-1 cursor-pointer items-start gap-3">
@@ -671,7 +671,7 @@ export default function PortalPage() {
                   <button
                     type="button"
                     onClick={() => handleDeleteOutcome(item.id)}
-                    className="shrink-0 rounded border border-rose-200 bg-white px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50"
+                    className="shrink-0 rounded border border-rose-200 bg-white px-2.5 py-1 text-[13.6px] font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50"
                   >
                     Delete
                   </button>

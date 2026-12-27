@@ -1,183 +1,152 @@
 import Link from 'next/link';
+import LandingShowcase from '@/components/LandingShowcase';
 
 export default function LandingPage() {
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="mx-auto max-w-5xl px-4 py-6 space-y-10">
+      <div className="mx-auto max-w-5xl px-4 py-6 space-y-12">
         <header className="flex flex-wrap items-center justify-between gap-3 rounded-full border border-slate-200 bg-white px-5 py-3 shadow-sm">
           <div className="flex items-center gap-6">
-            <span className="text-sm font-bold tracking-tight text-slate-900">
-              Cambridge Made Easy
-            </span>
-            <nav className="hidden items-center gap-5 text-xs font-medium text-slate-600 sm:flex">
-              <Link href="/portal?role=learner" className="hover:text-[#4f46e5]">
+            <span className="font-bold tracking-tight text-slate-900">Cambridge Made Easy</span>
+            <nav className="hidden items-center gap-5 font-medium text-slate-600 sm:flex">
+              <a href="#syllabuses" className="hover:text-[#4f46e5]">
                 Syllabuses
-              </Link>
-              <Link href="/portal?role=parent" className="hover:text-[#4f46e5]">
+              </a>
+              <a href="#features" className="hover:text-[#4f46e5]">
+                Features
+              </a>
+              <a href="#reports" className="hover:text-[#4f46e5]">
                 Diagnostic Report
-              </Link>
+              </a>
             </nav>
           </div>
-          <Link
-            href="/portal?role=learner"
-            className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-medium text-slate-700 transition hover:border-[#4f46e5] hover:text-[#4f46e5]"
-          >
-            Open Portal
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/login"
+              className="rounded-full border border-slate-200 bg-white px-4 py-1.5 font-medium text-slate-700 transition hover:border-[#4f46e5] hover:text-[#4f46e5]"
+            >
+              Sign in
+            </Link>
+            <Link
+              href="/login?role=learner"
+              className="rounded-full bg-[#4f46e5] px-4 py-1.5 font-semibold text-white transition hover:bg-indigo-700"
+            >
+              Get started
+            </Link>
+          </div>
         </header>
 
-        <section className="mx-auto max-w-2xl pt-8 text-center space-y-5">
-          <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+        <section className="mx-auto max-w-2xl pt-4 text-center space-y-5">
+          <h1
+            className="hero-title-19 font-bold tracking-tight text-slate-900"
+            style={{ fontSize: '40px', lineHeight: 1.15 }}
+          >
             Your personal revision portal for{' '}
-            <span className="italic text-[#4f46e5]">Science Cambridge exams</span>
+            <span
+              className="italic text-[#4f46e5]"
+              style={{ fontSize: '40px', lineHeight: 1.15 }}
+            >
+              Science Cambridge exams
+            </span>
           </h1>
-          <p className="mx-auto max-w-xl text-sm text-slate-600 sm:text-base">
+          <p className="mx-auto max-w-xl text-slate-600">
             Track KS3, IGCSE, and AS &amp; A Level learning outcomes, spot weak subtopics
             automatically, and practice topical past-paper worksheets in one place.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <Link
-              href="/portal?role=learner"
-              className="rounded-full bg-[#4f46e5] px-7 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+              href="/login?role=learner"
+              className="rounded-full bg-[#4f46e5] px-7 py-3 font-semibold text-white shadow-sm transition hover:bg-indigo-700"
             >
               I&apos;m a learner
             </Link>
             <Link
-              href="/portal?role=parent"
-              className="rounded-full border border-slate-300 bg-white px-7 py-3 text-sm font-semibold text-slate-800 shadow-sm transition hover:bg-slate-100"
+              href="/login?role=parent"
+              className="rounded-full border border-slate-300 bg-white px-7 py-3 font-semibold text-slate-800 shadow-sm transition hover:bg-slate-100"
             >
               I&apos;m a parent or teacher
             </Link>
           </div>
         </section>
 
-        <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#4f46e5]">
-              10 Syllabuses
-            </p>
-            <p className="text-sm font-semibold text-slate-900">KS3, IGCSE &amp; AS/A Level</p>
-            <p className="text-xs text-slate-600">
-              Isolated progress for 0862, 0893, 0580, 0610, 0620, 0625, 9700, 9701, 9702, and 9709.
-            </p>
-          </div>
-          <div className="rounded-xl border border-emerald-200 bg-[#ecfdf5] p-4 shadow-sm space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-emerald-900">
-              Mastery Heatmap
-            </p>
-            <p className="text-sm font-semibold text-emerald-950">Core &amp; Extended filter</p>
-            <p className="text-xs text-emerald-900">
-              Mark outcomes Mastered, Partially Mastered, or Uncheck with instant subtopic bars.
-            </p>
-          </div>
-          <div className="rounded-xl border border-indigo-200 bg-[#eff6ff] p-4 shadow-sm space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#4f46e5]">
-              Diagnostic Report
-            </p>
-            <p className="text-sm font-semibold text-slate-900">Strengths &amp; strategies</p>
-            <p className="text-xs text-slate-700">
-              Highlights strong subtopics, priority gaps, and next study steps automatically.
-            </p>
-          </div>
-        </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#4f46e5]">
-              What&apos;s Inside the Portal
-            </p>
-            <h2 className="text-xl font-bold text-slate-900">
-              Step-by-step revision built around Cambridge mark schemes
-            </h2>
-            <p className="text-xs text-slate-600 sm:text-sm">
-              Every syllabus code and paper tab saves separately so switching subjects never mixes
-              your progress, notes, or worksheet attempts.
-            </p>
-          </div>
+        <LandingShowcase />
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
-              <p className="font-mono text-[11px] font-semibold text-[#4f46e5]">
+        <section id="features" className="space-y-6">
+          <div className="grid grid-cols-1 items-center gap-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:grid-cols-2">
+            <div className="space-y-3">
+              <p className="font-mono font-semibold text-[#4f46e5]">
                 01 · HEATMAP &amp; DIAGNOSTIC REPORT
               </p>
-              <h3 className="text-sm font-semibold text-slate-900">
-                Track every syllabus outcome by subtopic
-              </h3>
-              <p className="text-xs text-slate-600">
+              <h2 className="font-bold text-slate-900">
+                Start at the right subtopic, with a report that adapts
+              </h2>
+              <p className="text-slate-600">
                 Switch between Core and Extended tiers on IGCSE subjects (0580, 0610, 0620, 0625),
                 toggle outcomes as Mastered, Partially Mastered, or Uncheck, and read an automatic
                 report listing strengths, priority gaps, and study strategies.
               </p>
+              <div className="rounded-2xl border border-emerald-200 bg-[#ecfdf5] p-4 space-y-2">
+                <div className="flex items-center justify-between font-semibold text-emerald-950">
+                  <span>Subtopic readiness</span>
+                  <span className="font-mono tabular-nums">84%</span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-white">
+                  <div className="h-full w-5/6 bg-emerald-600" />
+                </div>
+              </div>
             </div>
+            <img
+              src="/images/chemistry.webp"
+              alt="Sciences class at Valley Spur International School"
+              className="h-64 w-full rounded-2xl border border-slate-200 object-cover"
+            />
+          </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
-              <p className="font-mono text-[11px] font-semibold text-[#4f46e5]">
-                02 · CONCEPTS, VISUALS &amp; MY NOTES
+          <div
+            id="reports"
+            className="grid grid-cols-1 items-center gap-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:grid-cols-2"
+          >
+            <img
+              src="/images/classroom.webp"
+              alt="Small class learning session at Valley Spur International School"
+              className="order-2 h-64 w-full rounded-2xl border border-slate-200 object-cover md:order-1"
+            />
+            <div className="order-1 space-y-3 md:order-2">
+              <p className="font-mono font-semibold text-[#4f46e5]">
+                02 &amp; 03 · WORKSHEETS &amp; READ-ONLY TRACKING
               </p>
-              <h3 className="text-sm font-semibold text-slate-900">
-                Explore Concept, Quick Check &amp; interactive diagrams
-              </h3>
-              <p className="text-xs text-slate-600">
-                Open any outcome drawer to study key concepts, inspect built-in diagrams (mantle
-                convection, carbon cycle sorter, enzyme rate vs temperature, reaction pathways,
-                transverse waves, and quadratics), test recall, and keep personal notes.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
-              <p className="font-mono text-[11px] font-semibold text-[#4f46e5]">
-                03 · TOPICAL PDF WORKSHEET RUNNER
-              </p>
-              <h3 className="text-sm font-semibold text-slate-900">
-                Attempt-gated answers &amp; printable session reports
-              </h3>
-              <p className="text-xs text-slate-600">
-                Work through topical past-paper questions using the 5-tab Cambridge symbol bar.
-                Answers unlock only after you enter an attempt, with 10-question checkpoints and a
-                print-only session summary.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-1.5">
-              <p className="font-mono text-[11px] font-semibold text-[#4f46e5]">
-                04 · SEPARATE LEARNER &amp; PARENT VIEWS
-              </p>
-              <h3 className="text-sm font-semibold text-slate-900">
-                Safe read-only tracking for parents and teachers
-              </h3>
-              <p className="text-xs text-slate-600">
-                Learners practice and update their own mastery checks. Parents and teachers open a
-                read-only diagnostic view that never overwrites saved progress.
+              <h2 className="font-bold text-slate-900">
+                Focused practice for learners, calm progress view for parents
+              </h2>
+              <p className="text-slate-600">
+                Learners update checks, take notes, and run topical PDF worksheets with attempt-gated
+                answers and a 5-tab symbol bar. Parents and teachers sign in to a read-only
+                diagnostic view that never overwrites saved work.
               </p>
             </div>
           </div>
+        </section>
 
-          <div className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 sm:grid-cols-3">
-            <div className="rounded-lg border border-slate-200 p-3 space-y-1">
-              <p className="text-xs font-semibold text-slate-900">KS3 (Years 7–9)</p>
-              <p className="font-mono text-[11px] text-slate-600">
-                0862 Lower Secondary Maths
-                <br />
-                0893 Lower Secondary Science
-              </p>
-            </div>
-            <div className="rounded-lg border border-slate-200 p-3 space-y-1">
-              <p className="text-xs font-semibold text-slate-900">IGCSE (Core &amp; Extended)</p>
-              <p className="font-mono text-[11px] text-slate-600">
-                0580 Mathematics · 0610 Biology
-                <br />
-                0620 Chemistry · 0625 Physics
-              </p>
-            </div>
-            <div className="rounded-lg border border-slate-200 p-3 space-y-1">
-              <p className="text-xs font-semibold text-slate-900">AS &amp; A Level</p>
-              <p className="font-mono text-[11px] text-slate-600">
-                9700 Biology · 9701 Chemistry
-                <br />
-                9702 Physics · 9709 Mathematics
-              </p>
-            </div>
+        <section className="relative overflow-hidden rounded-3xl bg-slate-900 px-6 py-12 text-center text-white">
+          <img
+            src="/images/alevelclass.webp"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
+          />
+          <div className="relative z-10 mx-auto max-w-md space-y-4">
+            <h2 className="font-bold">Ready to start your 60-minute free trial?</h2>
+            <p className="text-slate-200">
+              Create an email account to save progress across KS3, IGCSE, and AS &amp; A Level. Your 60-minute free trial and paid passes run continuously once started � logging out does not pause the timer.
+            </p>
+            <Link
+              href="/login?role=learner"
+              className="inline-block rounded-full bg-[#4f46e5] px-7 py-3 font-semibold text-white transition hover:bg-indigo-700"
+            >
+              Get started
+            </Link>
           </div>
         </section>
       </div>

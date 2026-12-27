@@ -154,15 +154,15 @@ export default function PaperBulkImporter({
 
   const badgeClass =
     status === 'Saved'
-      ? 'rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-wider cme-mastered'
-      : 'rounded-full border border-blue-200 bg-white px-3 py-1 text-xs font-semibold uppercase tracking-wider text-blue-800';
+      ? 'rounded-full border px-3 py-1 text-[13.6px] font-semibold uppercase tracking-wider cme-mastered'
+      : 'rounded-full border border-blue-200 bg-white px-3 py-1 text-[13.6px] font-semibold uppercase tracking-wider text-blue-800';
 
   return (
     <section className="space-y-4 rounded-xl border border-blue-200 bg-white p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-1">
           <h2>02 - Isolated Paper Question Bank ({paperLabel})</h2>
-          <p className="text-sm text-slate-600">
+          <p className="text-[13.6px] text-slate-600">
             Paper key: <code>{paperKey}</code> ({questions.length} saved)
           </p>
         </div>
@@ -172,14 +172,14 @@ export default function PaperBulkImporter({
             type="button"
             onClick={handleClearPaper}
             disabled={questions.length === 0}
-            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50 disabled:opacity-40"
+            className="rounded-lg border border-rose-200 px-3 py-1.5 text-[13.6px] font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50 disabled:opacity-40"
           >
             Clear Paper
           </button>
         </div>
       </div>
 
-      <div className="cme-callout rounded-lg border p-3 text-sm">
+      <div className="cme-callout rounded-lg border p-3 text-[13.6px]">
         Format: <code>{formatHint}</code>
       </div>
 
@@ -188,7 +188,7 @@ export default function PaperBulkImporter({
         value={rawInput}
         onChange={(e) => setRawInput(e.target.value)}
         placeholder={samplePlaceholder}
-        className="w-full rounded-lg border border-blue-200 bg-white p-3 font-mono text-sm text-slate-900 focus:border-indigo-600 focus:outline-none"
+        className="w-full rounded-lg border border-blue-200 bg-white p-3 font-mono text-[13.6px] text-slate-900 focus:border-indigo-600 focus:outline-none"
       />
 
       <button
@@ -226,7 +226,7 @@ export default function PaperBulkImporter({
                   <button
                     type="button"
                     onClick={() => handleDeleteQuestion(q.id)}
-                    className="shrink-0 rounded border border-rose-200 bg-white px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50"
+                    className="shrink-0 rounded border border-rose-200 bg-white px-2.5 py-1 text-[13.6px] font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50"
                   >
                     Delete
                   </button>
@@ -237,7 +237,7 @@ export default function PaperBulkImporter({
                     {q.options.map((opt, optIdx) => (
                       <li
                         key={q.id + '-opt-' + optIdx}
-                        className="rounded border border-blue-100 bg-sky-50/50 px-3 py-1.5 text-sm text-slate-800"
+                        className="rounded border border-blue-100 bg-sky-50/50 px-3 py-1.5 text-[13.6px] text-slate-800"
                       >
                         {opt}
                       </li>
@@ -251,14 +251,14 @@ export default function PaperBulkImporter({
                     onClick={() =>
                       setRevealedIds((prev) => ({ ...prev, [q.id]: !isShown }))
                     }
-                    className="rounded border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-indigo-700 hover:bg-indigo-100"
+                    className="rounded border border-indigo-200 bg-indigo-50 px-3 py-1 text-[13.6px] font-semibold uppercase tracking-wider text-indigo-700 hover:bg-indigo-100"
                   >
                     {isShown ? 'Hide Answer' : 'Show Answer'}
                   </button>
                 </div>
 
                 {isShown && (
-                  <div className="cme-mastered rounded-lg border p-3 text-sm">
+                  <div className="cme-mastered rounded-lg border p-3 text-[13.6px]">
                     <p className="font-semibold">Answer: {q.answer}</p>
                     {q.explanation && <p className="mt-1">{q.explanation}</p>}
                   </div>
