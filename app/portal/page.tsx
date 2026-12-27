@@ -167,6 +167,23 @@ export default function PortalPage() {
   const [newTopicTitle, setNewTopicTitle] = useState('');
   const [selectedTier, setSelectedTier] = useState<'Core' | 'Extended'>('Core');
   const [activeSection, setActiveSection] = useState<'heatmap' | 'outcomes' | 'questions' | 'worksheets' | 'all' | null>(null);
+  const [portalRole, setPortalRole] = useState<'learner' | 'parent' | 'admin'>('learner');
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get('role');
+    const isAdminSession = window.sessionStorage.getItem('cambridge_portal_admin') === '1';
+    if (requested === 'admin' && isAdminSession) {
+      setPortalRole('admin');
+    } else if (requested === 'parent') {
+      setPortalRole('parent');
+      setActiveSection('heatmap');
+    } else {
+      setPortalRole('learner');
+    }
+  }, []);
+  const isAdmin = portalRole === 'admin';
+  const isParent = portalRole === 'parent';
   const [newSubtopic, setNewSubtopic] = useState('');
   const [newTier, setNewTier] = useState<Tier>('Core');
   const [newOutcomeText, setNewOutcomeText] = useState('');
@@ -438,48 +455,67 @@ export default function PortalPage() {
       </nav>
 
         {/* PORTAL_4_DASHBOARD */}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {/* ROLE_AWARE_DASHBOARD */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-700">
+            <span>{isParent ? 'Parent / Teacher view (read-only)' : 'Learner mode'}</span>
+          </div>
+          <a
+            href="/"
+            className="rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-600 transition hover:border-[#4f46e5] hover:text-[#4f46e5]"
+          >
+            Home
+          </a>
+        </div>
+        <div className={'grid grid-cols-2 gap-2 ' + (isAdmin ? 'sm:grid-cols-5' : isParent ? 'sm:grid-cols-2' : 'sm:grid-cols-3')}>
           <button
             type="button"
             onClick={() => setActiveSection('heatmap')}
             className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'heatmap' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
           >
             <div className="text-[11px] font-semibold uppercase tracking-wide">Heatmap</div>
-            <div className="mt-0.5 text-xs opacity-80">Mastery &amp; tier</div>
+            <div className="mt-0.5 text-xs opacity-80">{isParent ? 'Read-only report' : 'Mastery & tier'}</div>
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveSection('outcomes')}
-            className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'outcomes' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
-          >
-            <div className="text-[11px] font-semibold uppercase tracking-wide">01 � Outcomes</div>
-            <div className="mt-0.5 text-xs opacity-80">Concepts &amp; LOs</div>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveSection('questions')}
-            className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'questions' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
-          >
-            <div className="text-[11px] font-semibold uppercase tracking-wide">02 � Paper Bank</div>
-            <div className="mt-0.5 text-xs opacity-80">Bulk import</div>
-          </button>
+          {!isParent && (
+            <button
+              type="button"
+              onClick={() => setActiveSection('outcomes')}
+              className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'outcomes' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
+            >
+              <div className="text-[11px] font-semibold uppercase tracking-wide">01 � Outcomes</div>
+              <div className="mt-0.5 text-xs opacity-80">Concepts &amp; LOs</div>
+            </button>
+          )}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setActiveSection('questions')}
+              className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'questions' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
+            >
+              <div className="text-[11px] font-semibold uppercase tracking-wide">02 � Paper Bank</div>
+              <div className="mt-0.5 text-xs opacity-80">Bulk import</div>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setActiveSection('worksheets')}
             className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'worksheets' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
           >
             <div className="text-[11px] font-semibold uppercase tracking-wide">03 � Worksheets</div>
-            <div className="mt-0.5 text-xs opacity-80">PDF runner</div>
+            <div className="mt-0.5 text-xs opacity-80">{isParent ? 'Session report' : 'PDF runner'}</div>
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveSection('all')}
-            className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'all' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
-          >
-            <div className="text-[11px] font-semibold uppercase tracking-wide">Show All</div>
-            <div className="mt-0.5 text-xs opacity-80">Stacked view</div>
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setActiveSection('all')}
+              className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'all' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
+            >
+              <div className="text-[11px] font-semibold uppercase tracking-wide">Show All</div>
+              <div className="mt-0.5 text-xs opacity-80">Stacked view</div>
+            </button>
+          )}
         </div>
+
         {/* PORTAL_SECTION_PREVIEW */}
         <div className="rounded-xl border border-indigo-100 bg-[#eff6ff] px-4 py-3 text-xs text-slate-800">
           {activeSection === null && (
@@ -521,6 +557,7 @@ export default function PortalPage() {
         </div>
       {(activeSection === 'all' || activeSection === 'heatmap') && (
 <ConfidenceHeatmap
+            readOnly={isParent}
             selectedTier={selectedTier}
             onTierChange={setSelectedTier} topics={topics} activeTopicId={activeTopic?.id ?? ''} selectedSubtopic={selectedSubtopic} checkedOutcomes={checkedOutcomes} onSelectSubtopic={(topicId, sub) => { setSelectedTopicId(topicId); setSelectedSubtopic(sub); }} onMarkMastered={(outcomeId, checked) => toggleOutcome(outcomeId, checked)} />
 )}

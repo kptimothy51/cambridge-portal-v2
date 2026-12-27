@@ -24,6 +24,7 @@ interface ConfidenceHeatmapProps {
   onMarkMastered: (outcomeId: string, checked: boolean) => void;
   selectedTier?: 'Core' | 'Extended';
   onTierChange?: (tier: 'Core' | 'Extended') => void;
+  readOnly?: boolean;
 }
 
 type MasteryState = 'none' | 'partial' | 'mastered';
@@ -91,6 +92,7 @@ export default function ConfidenceHeatmap({
   onMarkMastered,
   selectedTier: controlledTier,
   onTierChange,
+  readOnly = false,
 }: ConfidenceHeatmapProps) {
   const [internalTier, setInternalTier] = useState<'Core' | 'Extended'>('Core');
   const selectedTier = controlledTier ?? internalTier;
@@ -295,6 +297,7 @@ export default function ConfidenceHeatmap({
     totalCount > 0 ? Math.round(((masteredCount + partialCount * 0.5) / totalCount) * 100) : 0;
 
   function setRowState(ids: string[], next: MasteryState) {
+    if (readOnly) return;
     for (const id of ids) {
       if (next === 'mastered') {
         if (checkedOutcomes[id + PARTIAL_SUFFIX]) {
@@ -424,7 +427,7 @@ export default function ConfidenceHeatmap({
                     <button
                       type="button"
                       onClick={() => setRowState(row.ids, 'mastered')}
-                      disabled={row.state === 'mastered'}
+                      disabled={readOnly || row.state === 'mastered'}
                       className={masterClass}
                     >
                       {row.state === 'mastered' ? 'Mastered' : 'Mark Mastered'}
@@ -432,7 +435,7 @@ export default function ConfidenceHeatmap({
                     <button
                       type="button"
                       onClick={() => setRowState(row.ids, 'partial')}
-                      disabled={row.state === 'partial'}
+                      disabled={readOnly || row.state === 'partial'}
                       className={partialClass}
                     >
                       Partially Mastered
@@ -440,7 +443,7 @@ export default function ConfidenceHeatmap({
                     <button
                       type="button"
                       onClick={() => setRowState(row.ids, 'none')}
-                      disabled={row.state === 'none'}
+                      disabled={readOnly || row.state === 'none'}
                       className={uncheckClass}
                     >
                       Uncheck
