@@ -160,11 +160,13 @@ export default function PortalPage() {
         ? []
         : selectedSubtopic === 'ALL'
           ? activeTopic.outcomes
-          : activeTopic.outcomes.filter((o) => o.subtopic === selectedSubtopic),
+          : activeTopic.outcomes.filter((o) => { const hasCore = (activeTopic?.outcomes ?? []).some((x: { tier?: string }) => x.tier === 'Core'); const hasSupp = (activeTopic?.outcomes ?? []).some((x: { tier?: string }) => x.tier === 'Supplement'); if (!hasCore || !hasSupp) return true; return selectedTier === 'Core' ? o.tier === 'Core' : o.tier === 'Supplement'; }) .filter((o) => o.subtopic === selectedSubtopic),
     [activeTopic, selectedSubtopic]
   );
 
   const [newTopicTitle, setNewTopicTitle] = useState('');
+  const [selectedTier, setSelectedTier] = useState<'Core' | 'Extended'>('Core');
+  const [activeSection, setActiveSection] = useState<'heatmap' | 'outcomes' | 'questions' | 'worksheets' | 'all' | null>(null);
   const [newSubtopic, setNewSubtopic] = useState('');
   const [newTier, setNewTier] = useState<Tier>('Core');
   const [newOutcomeText, setNewOutcomeText] = useState('');
@@ -435,8 +437,95 @@ export default function PortalPage() {
         })}
       </nav>
 
-      <ConfidenceHeatmap topics={topics} activeTopicId={activeTopic?.id ?? ''} selectedSubtopic={selectedSubtopic} checkedOutcomes={checkedOutcomes} onSelectSubtopic={(topicId, sub) => { setSelectedTopicId(topicId); setSelectedSubtopic(sub); }} onMarkMastered={(outcomeId, checked) => toggleOutcome(outcomeId, checked)} />
-      <section className="space-y-4 rounded-xl border border-blue-200 bg-white p-5">
+        {/* PORTAL_4_DASHBOARD */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          <button
+            type="button"
+            onClick={() => setActiveSection('heatmap')}
+            className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'heatmap' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
+          >
+            <div className="text-[11px] font-semibold uppercase tracking-wide">Heatmap</div>
+            <div className="mt-0.5 text-xs opacity-80">Mastery &amp; tier</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection('outcomes')}
+            className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'outcomes' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
+          >
+            <div className="text-[11px] font-semibold uppercase tracking-wide">01 � Outcomes</div>
+            <div className="mt-0.5 text-xs opacity-80">Concepts &amp; LOs</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection('questions')}
+            className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'questions' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
+          >
+            <div className="text-[11px] font-semibold uppercase tracking-wide">02 � Paper Bank</div>
+            <div className="mt-0.5 text-xs opacity-80">Bulk import</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection('worksheets')}
+            className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'worksheets' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
+          >
+            <div className="text-[11px] font-semibold uppercase tracking-wide">03 � Worksheets</div>
+            <div className="mt-0.5 text-xs opacity-80">PDF runner</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveSection('all')}
+            className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'all' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
+          >
+            <div className="text-[11px] font-semibold uppercase tracking-wide">Show All</div>
+            <div className="mt-0.5 text-xs opacity-80">Stacked view</div>
+          </button>
+        </div>
+        {/* PORTAL_SECTION_PREVIEW */}
+        <div className="rounded-xl border border-indigo-100 bg-[#eff6ff] px-4 py-3 text-xs text-slate-800">
+          {activeSection === null && (
+            <div>
+              <p className="font-semibold text-[#4f46e5]">Select a dashboard card above to open that workspace below</p>
+              <p className="mt-0.5 text-slate-600">Heatmap checks mastery &amp; generates your diagnostic report � 01 edits concepts &amp; outcomes � 02 imports paper questions � 03 runs topical PDF worksheets.</p>
+            </div>
+          )}
+          {activeSection === 'heatmap' && (
+            <div>
+              <p className="font-semibold text-[#4f46e5]">Below: Heatmap, Mastery Check &amp; Diagnostic Report</p>
+              <p className="mt-0.5 text-slate-600">Scrollable learning outcomes (Mark Mastered, Partially Mastered, Uncheck), Core/Extended tier toggle, subtopic heatmap tiles, and live strengths, weaknesses, and study strategies.</p>
+            </div>
+          )}
+          {activeSection === 'outcomes' && (
+            <div>
+              <p className="font-semibold text-[#4f46e5]">Below: 01 � Concepts &amp; Learning Outcomes</p>
+              <p className="mt-0.5 text-slate-600">Add or delete outcomes with confirmation prompts, pick subtopics from the dropdown, and open Explore Concept, Quick Check, or My Notes.</p>
+            </div>
+          )}
+          {activeSection === 'questions' && (
+            <div>
+              <p className="font-semibold text-[#4f46e5]">Below: 02 � Isolated Paper Question Bank</p>
+              <p className="mt-0.5 text-slate-600">Paste --- pipe-separated MCQ or structured questions saved under the active paper key without mixing papers.</p>
+            </div>
+          )}
+          {activeSection === 'worksheets' && (
+            <div>
+              <p className="font-semibold text-[#4f46e5]">Below: 03 � Topical PDF Worksheet &amp; Session Report</p>
+              <p className="mt-0.5 text-slate-600">Upload topical PDFs (up to 15 pages / 20 MB), use the 5-tab Cambridge symbol bar, attempt-gated answers, 10-question checkpoints, and print-only report.</p>
+            </div>
+          )}
+          {activeSection === 'all' && (
+            <div>
+              <p className="font-semibold text-[#4f46e5]">Below: All Sections Stacked</p>
+              <p className="mt-0.5 text-slate-600">Displays Heatmap + Diagnostic Report, 01 Outcomes, 02 Paper Bank, and 03 Topical Worksheets together on one page.</p>
+            </div>
+          )}
+        </div>
+      {(activeSection === 'all' || activeSection === 'heatmap') && (
+<ConfidenceHeatmap
+            selectedTier={selectedTier}
+            onTierChange={setSelectedTier} topics={topics} activeTopicId={activeTopic?.id ?? ''} selectedSubtopic={selectedSubtopic} checkedOutcomes={checkedOutcomes} onSelectSubtopic={(topicId, sub) => { setSelectedTopicId(topicId); setSelectedSubtopic(sub); }} onMarkMastered={(outcomeId, checked) => toggleOutcome(outcomeId, checked)} />
+)}
+      {(activeSection === 'all' || activeSection === 'outcomes') && (
+<section className="space-y-4 rounded-xl border border-blue-200 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2>01 - Concepts &amp; Learning Outcomes</h2>
           <button
@@ -467,13 +556,18 @@ export default function PortalPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-          <input
-            type="text"
-            value={newSubtopic}
-            onChange={(e) => setNewSubtopic(e.target.value)}
-            placeholder="Subtopic (e.g. 1.1 Microscopy)"
-            className="rounded-lg border border-blue-200 bg-white p-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-          />
+          <select
+  value={newSubtopic}
+  onChange={(e) => setNewSubtopic(e.target.value)}
+  className="rounded-lg border border-blue-200 bg-white p-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
+>
+  <option value="">Select subtopic</option>
+  {Array.from(new Set((activeTopic?.outcomes ?? []).map((o) => o.subtopic).filter(Boolean))).map((sub) => (
+    <option key={sub} value={sub}>
+      {sub}
+    </option>
+  ))}
+</select>
           <select
             value={newTier}
             onChange={(e) => setNewTier(e.target.value as Tier)}
@@ -548,16 +642,17 @@ export default function PortalPage() {
           )}
         </div>
       </section>
-      {activePaper && activeKey && (
-        <PaperBulkImporter
+)}
+      {activePaper && activeKey && (activeSection === 'all' || activeSection === 'questions') && (
+<PaperBulkImporter
           paperKey={activeKey}
           paperLabel={activePaper.label}
           paperKind={activePaper.kind}
         />
       )}
       </div>
-      {activePaper && activeKey && (
-        <TopicalWorksheetRunner
+      {activePaper && activeKey && (activeSection === 'all' || activeSection === 'worksheets') && (
+<TopicalWorksheetRunner
           paperKey={activeKey}
           paperLabel={activePaper.label}
         />

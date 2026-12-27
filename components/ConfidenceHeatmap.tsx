@@ -22,7 +22,11 @@ interface ConfidenceHeatmapProps {
   checkedOutcomes: Record<string, boolean>;
   onSelectSubtopic: (topicId: string, subtopic: string) => void;
   onMarkMastered: (outcomeId: string, checked: boolean) => void;
+  selectedTier?: 'Core' | 'Extended';
+  onTierChange?: (tier: 'Core' | 'Extended') => void;
 }
+
+type MasteryState = 'none' | 'partial' | 'mastered';
 
 interface SubtopicCell {
   key: string;
@@ -31,6 +35,8 @@ interface SubtopicCell {
   subtopic: string;
   total: number;
   mastered: number;
+  partial: number;
+  unstarted: number;
   pct: number;
 }
 
@@ -41,8 +47,17 @@ interface GroupedRow {
   hasSupplement: boolean;
   subtopic: string;
   cleanText: string;
-  isMastered: boolean;
+  state: MasteryState;
 }
+
+interface StrategyItem {
+  subtopic: string;
+  status: string;
+  focusText: string;
+  action: string;
+}
+
+const PARTIAL_SUFFIX = '__partial';
 
 function splitTrailingRef(rawText: string): { cleanText: string; refCode: string | null } {
   const trimmed = rawText.trim();
@@ -61,6 +76,12 @@ function normalizeText(rawText: string): string {
   return splitTrailingRef(rawText).cleanText.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
+function getOutcomeState(checkedOutcomes: Record<string, boolean>, id: string): MasteryState {
+  if (checkedOutcomes[id]) return 'mastered';
+  if (checkedOutcomes[id + PARTIAL_SUFFIX]) return 'partial';
+  return 'none';
+}
+
 export default function ConfidenceHeatmap({
   topics,
   activeTopicId,
@@ -68,8 +89,16 @@ export default function ConfidenceHeatmap({
   checkedOutcomes,
   onSelectSubtopic,
   onMarkMastered,
+  selectedTier: controlledTier,
+  onTierChange,
 }: ConfidenceHeatmapProps) {
-  const [selectedTier, setSelectedTier] = useState<'Core' | 'Extended'>('Core');
+  const [internalTier, setInternalTier] = useState<'Core' | 'Extended'>('Core');
+  const selectedTier = controlledTier ?? internalTier;
+
+  function setSelectedTier(tier: 'Core' | 'Extended') {
+    setInternalTier(tier);
+    if (onTierChange) onTierChange(tier);
+  }
 
   const activeTopic = useMemo(
     () => topics.find((t) => t.id === activeTopicId) ?? topics[0] ?? null,
@@ -101,13 +130,20 @@ export default function ConfidenceHeatmap({
     );
   }, [activeTopic, hasTierChoice, selectedTier]);
 
-  const { cells, rows, totalCount, masteredCount } = useMemo(() => {
+  const { cells, rows, totalCount, masteredCount, partialCount } = useMemo(() => {
     if (!activeTopic) {
-      return { cells: [] as SubtopicCell[], rows: [] as GroupedRow[], totalCount: 0, masteredCount: 0 };
+      return {
+        cells: [] as SubtopicCell[],
+        rows: [] as GroupedRow[],
+        totalCount: 0,
+        masteredCount: 0,
+        partialCount: 0,
+      };
     }
 
     const cellMap = new Map<string, SubtopicCell>();
     let mastered = 0;
+    let partial = 0;
 
     for (const o of tierOutcomes) {
       const sub = o.subtopic || 'General';
@@ -119,19 +155,27 @@ export default function ConfidenceHeatmap({
         subtopic: sub,
         total: 0,
         mastered: 0,
+        partial: 0,
+        unstarted: 0,
         pct: 0,
       };
       cell.total += 1;
-      if (checkedOutcomes[o.id]) {
+      const st = getOutcomeState(checkedOutcomes, o.id);
+      if (st === 'mastered') {
         cell.mastered += 1;
         mastered += 1;
+      } else if (st === 'partial') {
+        cell.partial += 1;
+        partial += 1;
+      } else {
+        cell.unstarted += 1;
       }
       cellMap.set(key, cell);
     }
 
     const computedCells = Array.from(cellMap.values()).map((c) => ({
       ...c,
-      pct: c.total > 0 ? Math.round((c.mastered / c.total) * 100) : 0,
+      pct: c.total > 0 ? Math.round(((c.mastered + c.partial * 0.5) / c.total) * 100) : 0,
     }));
 
     const allRefs = new Map<string, string[]>();
@@ -144,16 +188,17 @@ export default function ConfidenceHeatmap({
       allRefs.set(rk, list);
     }
 
-    const scoped = selectedSubtopic
-      ? tierOutcomes.filter((o) => (o.subtopic || 'General') === selectedSubtopic)
-      : tierOutcomes;
+    const scoped =
+      selectedSubtopic && selectedSubtopic.toUpperCase() !== 'ALL'
+        ? tierOutcomes.filter((o) => (o.subtopic || 'General') === selectedSubtopic)
+        : tierOutcomes;
 
     const rowMap = new Map<string, GroupedRow>();
     for (const o of scoped) {
       const sub = o.subtopic || 'General';
       const { cleanText, refCode } = splitTrailingRef(o.text);
       const rk = sub + '::' + normalizeText(o.text);
-      const checked = Boolean(checkedOutcomes[o.id]);
+      const st = getOutcomeState(checkedOutcomes, o.id);
       const existing = rowMap.get(rk);
       if (!existing) {
         rowMap.set(rk, {
@@ -163,12 +208,18 @@ export default function ConfidenceHeatmap({
           hasSupplement: o.tier === 'Supplement',
           subtopic: sub,
           cleanText,
-          isMastered: checked,
+          state: st,
         });
       } else {
         existing.ids.push(o.id);
         existing.hasSupplement = existing.hasSupplement || o.tier === 'Supplement';
-        existing.isMastered = existing.isMastered && checked;
+        if (existing.state === 'mastered' && st === 'mastered') {
+          existing.state = 'mastered';
+        } else if (existing.state === 'none' && st === 'none') {
+          existing.state = 'none';
+        } else {
+          existing.state = 'partial';
+        }
       }
     }
 
@@ -177,106 +228,141 @@ export default function ConfidenceHeatmap({
       rows: Array.from(rowMap.values()),
       totalCount: tierOutcomes.length,
       masteredCount: mastered,
+      partialCount: partial,
     };
   }, [activeTopic, tierOutcomes, selectedSubtopic, checkedOutcomes]);
 
-  const pct = totalCount > 0 ? Math.round((masteredCount / totalCount) * 100) : 0;
+  const report = useMemo(() => {
+    const strengths = cells
+      .filter((c) => c.pct >= 75 && c.mastered > 0)
+      .sort((a, b) => b.pct - a.pct);
 
-  function toggleRow(ids: string[], checked: boolean) {
-    for (const id of ids) onMarkMastered(id, checked);
+    const weaknesses = cells
+      .filter((c) => c.pct < 50)
+      .sort((a, b) => a.pct - b.pct);
+
+    const strategies: StrategyItem[] = [];
+    const priorityCells = [...cells]
+      .filter((c) => c.pct < 100)
+      .sort((a, b) => a.pct - b.pct)
+      .slice(0, 4);
+
+    for (const cell of priorityCells) {
+      const sample = tierOutcomes.find((o) => {
+        const sub = o.subtopic || 'General';
+        return sub === cell.subtopic && getOutcomeState(checkedOutcomes, o.id) !== 'mastered';
+      });
+      const focusText = sample ? splitTrailingRef(sample.text).cleanText : cell.subtopic;
+
+      if (cell.partial > 0 && cell.unstarted === 0) {
+        strategies.push({
+          subtopic: cell.subtopic,
+          status: 'Partially mastered (' + cell.pct + '%)',
+          focusText,
+          action:
+            'Run 5 timed questions in 02 · Paper Bank or 03 · Worksheets and check mark-scheme keywords to move from Partial to Mastered.',
+        });
+      } else if (cell.mastered === 0 && cell.partial === 0) {
+        strategies.push({
+          subtopic: cell.subtopic,
+          status: 'Not started (0%)',
+          focusText,
+          action:
+            'Open Explore Concept and Quick Check in 01 · Outcomes, write one worked summary note, then mark Partially Mastered once understood.',
+        });
+      } else {
+        strategies.push({
+          subtopic: cell.subtopic,
+          status: 'Mixed progress (' + cell.pct + '%)',
+          focusText,
+          action:
+            'Clear the ' +
+            cell.unstarted +
+            ' unstarted outcome(s) first using Quick Check, then drill mixed topical PDF questions in 03 · Worksheets.',
+        });
+      }
+    }
+
+    return {
+      strengths,
+      weaknesses,
+      strategies,
+      hasAnySelection: masteredCount > 0 || partialCount > 0,
+    };
+  }, [cells, tierOutcomes, checkedOutcomes, masteredCount, partialCount]);
+
+  const pct =
+    totalCount > 0 ? Math.round(((masteredCount + partialCount * 0.5) / totalCount) * 100) : 0;
+
+  function setRowState(ids: string[], next: MasteryState) {
+    for (const id of ids) {
+      if (next === 'mastered') {
+        if (checkedOutcomes[id + PARTIAL_SUFFIX]) {
+          onMarkMastered(id + PARTIAL_SUFFIX, false);
+        }
+        onMarkMastered(id, true);
+      } else if (next === 'partial') {
+        if (checkedOutcomes[id]) {
+          onMarkMastered(id, false);
+        }
+        onMarkMastered(id + PARTIAL_SUFFIX, true);
+      } else {
+        if (checkedOutcomes[id]) {
+          onMarkMastered(id, false);
+        }
+        if (checkedOutcomes[id + PARTIAL_SUFFIX]) {
+          onMarkMastered(id + PARTIAL_SUFFIX, false);
+        }
+      }
+    }
   }
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-900">
-            {'Confidence Heatmap' + (activeTopic ? ' — ' + activeTopic.title : '')}
-          </h2>
-          <p className="text-xs text-slate-500">
-            Showing only the selected topic. Scroll below to toggle Mastered or Uncheck.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {hasTierChoice && (
-            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-              <button
-                type="button"
-                onClick={() => setSelectedTier('Core')}
-                className={
-                  selectedTier === 'Core'
-                    ? 'rounded-md bg-[#4f46e5] px-3 py-1 text-xs font-medium text-white'
-                    : 'rounded-md px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100'
-                }
-              >
-                Core
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedTier('Extended')}
-                className={
-                  selectedTier === 'Extended'
-                    ? 'rounded-md bg-[#4f46e5] px-3 py-1 text-xs font-medium text-white'
-                    : 'rounded-md px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100'
-                }
-              >
-                Extended
-              </button>
-            </div>
-          )}
-          <div className="rounded-full bg-[#eff6ff] px-3 py-1 text-xs font-medium text-[#4f46e5] tabular-nums">
-            {masteredCount} / {totalCount} mastered ({pct}%)
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+              {'Learning Outcomes' +
+                (hasTierChoice ? ' (' + selectedTier + ')' : '') +
+                (selectedSubtopic ? ' — ' + selectedSubtopic : '')}
+            </h3>
+            <span className="text-[11px] text-slate-400 tabular-nums">
+              {rows.length} shown (scroll)
+            </span>
           </div>
-        </div>
-      </div>
 
-      {cells.length > 0 && (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {cells.map((cell) => {
-            const ring =
-              cell.subtopic === selectedSubtopic
-                ? ' ring-2 ring-[#4f46e5] border-[#4f46e5]'
-                : ' border-slate-200';
-            const tone =
-              cell.total > 0 && cell.mastered === cell.total
-                ? 'bg-[#ecfdf5] text-emerald-950'
-                : cell.mastered > 0
-                  ? 'bg-[#eff6ff] text-slate-900'
-                  : 'bg-white text-slate-800 hover:bg-slate-50';
-            const bar =
-              cell.total > 0 && cell.mastered === cell.total ? 'bg-emerald-600' : 'bg-[#4f46e5]';
-            return (
-              <button
-                key={cell.key}
-                type="button"
-                onClick={() => onSelectSubtopic(cell.topicId, cell.subtopic)}
-                className={'rounded-lg border p-3 text-left transition ' + tone + ring}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-xs font-semibold">{cell.subtopic}</span>
-                  <span className="shrink-0 font-mono text-[11px] tabular-nums">
-                    {cell.mastered}/{cell.total}
-                  </span>
-                </div>
-                <p className="mt-0.5 truncate text-[11px] text-slate-500">{cell.topicTitle}</p>
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
-                  <div className={'h-full transition-all ' + bar} style={{ width: cell.pct + '%' }} />
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      <div className="space-y-2 border-t border-slate-100 pt-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-            {'Learning Outcomes' +
-              (hasTierChoice ? ' (' + selectedTier + ')' : '') +
-              (selectedSubtopic ? ' — ' + selectedSubtopic : '')}
-          </h3>
-          <span className="text-[11px] text-slate-400 tabular-nums">{rows.length} shown (scroll)</span>
+          <div className="flex flex-wrap items-center gap-2">
+            {hasTierChoice && (
+              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedTier('Core')}
+                  className={
+                    selectedTier === 'Core'
+                      ? 'rounded-md bg-[#4f46e5] px-3 py-1 text-xs font-medium text-white'
+                      : 'rounded-md px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100'
+                  }
+                >
+                  Core
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTier('Extended')}
+                  className={
+                    selectedTier === 'Extended'
+                      ? 'rounded-md bg-[#4f46e5] px-3 py-1 text-xs font-medium text-white'
+                      : 'rounded-md px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100'
+                  }
+                >
+                  Extended
+                </button>
+              </div>
+            )}
+            <div className="rounded-full bg-[#eff6ff] px-3 py-1 text-xs font-medium text-[#4f46e5] tabular-nums">
+              {masteredCount} mastered · {partialCount} partial / {totalCount} ({pct}%)
+            </div>
+          </div>
         </div>
 
         {rows.length === 0 ? (
@@ -296,19 +382,28 @@ export default function ConfidenceHeatmap({
                   : row.refs.length === 1
                     ? '(' + row.refs[0] + ')'
                     : '';
-              const liClass = row.isMastered
-                ? 'flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2 transition border-emerald-200 bg-[#ecfdf5]'
-                : 'flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2 transition border-slate-200 bg-slate-50/70';
+              const liClass =
+                row.state === 'mastered'
+                  ? 'flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2 transition border-emerald-200 bg-[#ecfdf5]'
+                  : row.state === 'partial'
+                    ? 'flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2 transition border-indigo-200 bg-[#eff6ff]'
+                    : 'flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2 transition border-slate-200 bg-slate-50/70';
               const badgeClass =
                 tierLabel === 'Extended'
                   ? 'rounded px-1.5 py-0.5 text-[10px] font-medium bg-slate-200 text-slate-800'
                   : 'rounded px-1.5 py-0.5 text-[10px] font-medium bg-[#eff6ff] text-[#4f46e5]';
-              const masterClass = row.isMastered
-                ? 'rounded-md px-2.5 py-1.5 text-xs font-medium transition cursor-default bg-emerald-600 text-white'
-                : 'rounded-md px-2.5 py-1.5 text-xs font-medium transition bg-[#4f46e5] text-white hover:bg-indigo-700';
-              const uncheckClass = row.isMastered
-                ? 'rounded-md border px-2.5 py-1.5 text-xs font-medium transition border-emerald-300 bg-white text-emerald-900 hover:bg-emerald-100'
-                : 'rounded-md border px-2.5 py-1.5 text-xs font-medium transition cursor-not-allowed border-slate-200 bg-white text-slate-400';
+              const masterClass =
+                row.state === 'mastered'
+                  ? 'rounded-md px-2.5 py-1.5 text-xs font-medium transition cursor-default bg-emerald-600 text-white'
+                  : 'rounded-md px-2.5 py-1.5 text-xs font-medium transition bg-[#4f46e5] text-white hover:bg-indigo-700';
+              const partialClass =
+                row.state === 'partial'
+                  ? 'rounded-md border px-2.5 py-1.5 text-xs font-medium transition cursor-default border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]'
+                  : 'rounded-md border px-2.5 py-1.5 text-xs font-medium transition border-indigo-200 bg-white text-[#4f46e5] hover:bg-[#eff6ff]';
+              const uncheckClass =
+                row.state !== 'none'
+                  ? 'rounded-md border px-2.5 py-1.5 text-xs font-medium transition border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                  : 'rounded-md border px-2.5 py-1.5 text-xs font-medium transition cursor-not-allowed border-slate-200 bg-white text-slate-400';
 
               return (
                 <li key={row.rowKey} className={liClass}>
@@ -328,16 +423,24 @@ export default function ConfidenceHeatmap({
                   <div className="flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => toggleRow(row.ids, true)}
-                      disabled={row.isMastered}
+                      onClick={() => setRowState(row.ids, 'mastered')}
+                      disabled={row.state === 'mastered'}
                       className={masterClass}
                     >
-                      {row.isMastered ? 'Mastered' : 'Mark Mastered'}
+                      {row.state === 'mastered' ? 'Mastered' : 'Mark Mastered'}
                     </button>
                     <button
                       type="button"
-                      onClick={() => toggleRow(row.ids, false)}
-                      disabled={!row.isMastered}
+                      onClick={() => setRowState(row.ids, 'partial')}
+                      disabled={row.state === 'partial'}
+                      className={partialClass}
+                    >
+                      Partially Mastered
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRowState(row.ids, 'none')}
+                      disabled={row.state === 'none'}
                       className={uncheckClass}
                     >
                       Uncheck
@@ -348,6 +451,158 @@ export default function ConfidenceHeatmap({
             })}
           </ul>
         )}
+      </div>
+
+      <div className="space-y-2 border-t border-slate-100 pt-3">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900">
+            {'Confidence Heatmap' + (activeTopic ? ' — ' + activeTopic.title : '')}
+          </h2>
+          <p className="text-xs text-slate-500">
+            Emerald = fully mastered, Soft Blue = partially mastered or in progress.
+          </p>
+        </div>
+
+        {cells.length > 0 && (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {cells.map((cell) => {
+              const ring =
+                cell.subtopic === selectedSubtopic
+                  ? ' ring-2 ring-[#4f46e5] border-[#4f46e5]'
+                  : ' border-slate-200';
+              const tone =
+                cell.total > 0 && cell.mastered === cell.total
+                  ? 'bg-[#ecfdf5] text-emerald-950'
+                  : cell.mastered > 0 || cell.partial > 0
+                    ? 'bg-[#eff6ff] text-slate-900'
+                    : 'bg-white text-slate-800 hover:bg-slate-50';
+              const bar =
+                cell.total > 0 && cell.mastered === cell.total
+                  ? 'bg-emerald-600'
+                  : 'bg-[#4f46e5]';
+
+              return (
+                <button
+                  key={cell.key}
+                  type="button"
+                  onClick={() => onSelectSubtopic(cell.topicId, cell.subtopic)}
+                  className={'rounded-lg border p-3 text-left transition ' + tone + ring}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-xs font-semibold">{cell.subtopic}</span>
+                    <span className="shrink-0 font-mono text-[11px] tabular-nums">
+                      {cell.mastered}M · {cell.partial}P / {cell.total}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-[11px] text-slate-500">{cell.topicTitle}</p>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
+                    <div
+                      className={'h-full transition-all ' + bar}
+                      style={{ width: cell.pct + '%' }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-3 border-t border-slate-100 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">
+              {'Diagnostic Report' +
+                (activeTopic ? ' — ' + activeTopic.title : '') +
+                (hasTierChoice ? ' (' + selectedTier + ')' : '')}
+            </h2>
+            <p className="text-xs text-slate-500">
+              Updates automatically from your Mastered and Partially Mastered selections.
+            </p>
+          </div>
+          <div className="rounded-full bg-[#eff6ff] px-3 py-1 text-xs font-medium text-[#4f46e5] tabular-nums">
+            {'Readiness: ' + pct + '%'}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="rounded-lg border border-emerald-200 bg-[#ecfdf5] p-3 space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-emerald-900">
+              {'Strengths (' + report.strengths.length + ')'}
+            </h3>
+            {report.strengths.length === 0 ? (
+              <p className="text-xs text-emerald-900/80">
+                Mark outcomes as Mastered above to populate your strongest subtopics.
+              </p>
+            ) : (
+              <ul className="space-y-1">
+                {report.strengths.map((item) => (
+                  <li
+                    key={item.key}
+                    className="flex items-center justify-between gap-2 text-xs text-emerald-950"
+                  >
+                    <span className="truncate font-medium">{item.subtopic}</span>
+                    <span className="shrink-0 font-mono text-[11px] tabular-nums">
+                      {item.pct + '%'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="rounded-lg border border-indigo-200 bg-[#eff6ff] p-3 space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-[#4f46e5]">
+              {'Weaknesses & Priority Gaps (' + report.weaknesses.length + ')'}
+            </h3>
+            {report.weaknesses.length === 0 ? (
+              <p className="text-xs text-slate-700">
+                No subtopics below 50% in this view. Keep drilling mixed past-paper questions.
+              </p>
+            ) : (
+              <ul className="space-y-1">
+                {report.weaknesses.slice(0, 6).map((item) => (
+                  <li
+                    key={item.key}
+                    className="flex items-center justify-between gap-2 text-xs text-slate-900"
+                  >
+                    <span className="truncate font-medium">{item.subtopic}</span>
+                    <span className="shrink-0 font-mono text-[11px] tabular-nums">
+                      {item.pct + '%'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+            Recommended Study Strategies
+          </h3>
+          {report.strategies.length === 0 ? (
+            <p className="text-xs text-slate-700">
+              All outcomes in this topic are marked Mastered. Switch to 03 · Worksheets for a timed full-topic check.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {report.strategies.map((st) => (
+                <li
+                  key={st.subtopic}
+                  className="rounded-md border border-slate-200 bg-white p-2.5 text-xs space-y-1"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900">{st.subtopic}</span>
+                    <span className="font-mono text-[11px] text-[#4f46e5]">{st.status}</span>
+                  </div>
+                  <p className="text-slate-600">{'Focus: ' + st.focusText}</p>
+                  <p className="text-slate-800">{st.action}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </section>
   );
