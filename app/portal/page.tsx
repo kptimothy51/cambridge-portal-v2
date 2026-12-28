@@ -594,7 +594,8 @@ export default function PortalPage() {
           </button>
         </div>)}
 
-        {isAdmin && (<div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+        {isAdmin && (<>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
           <select
   value={newSubtopic}
   onChange={(e) => setNewSubtopic(e.target.value)}
@@ -631,7 +632,9 @@ export default function PortalPage() {
           className="cme-btn-primary rounded-lg px-4 py-2 transition disabled:opacity-40"
         >
           + Add Subtopic / Learning Outcome
-        </button>)}
+        </button>
+        </>)}
+
 
         <div className="space-y-2.5 border-t border-blue-100 pt-4">
           {visibleOutcomes.length === 0 ? (
