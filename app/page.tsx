@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import LandingShowcase from '@/components/LandingShowcase';
+import TutorRequestButton from '@/components/TutorRequestButton';
 
 export default function LandingPage() {
   return (
@@ -67,9 +68,9 @@ export default function LandingPage() {
             >
               I&apos;m a parent or teacher
             </Link>
+            <TutorRequestButton variant="hero" label="Request tutor" />
           </div>
         </section>
-
 
         <LandingShowcase />
 
@@ -139,7 +140,7 @@ export default function LandingPage() {
           <div className="relative z-10 mx-auto max-w-md space-y-4">
             <h2 className="font-bold">Ready to start your 60-minute free trial?</h2>
             <p className="text-slate-200">
-              Create an email account to save progress across KS3, IGCSE, and AS &amp; A Level. Your 60-minute free trial and paid passes run continuously once started � logging out does not pause the timer.
+              Create an email account to save progress across KS3, IGCSE, and AS &amp; A Level. Your 60-minute free trial and paid passes run continuously once started — logging out does not pause the timer.
             </p>
             <Link
               href="/login?role=learner"

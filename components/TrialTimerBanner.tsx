@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import { BILLING_PLANS, BillingPlan } from '@/lib/billing-plans';
+import TutorRequestButton from '@/components/TutorRequestButton';
 
 interface AccessResponse {
   authenticated: boolean;
@@ -206,12 +207,15 @@ export default function TrialTimerBanner() {
         <span>
           Sign in to start your 60-minute (3600s) free trial and keep your progress saved.
         </span>
-        <Link
-          href="/login"
-          className="rounded-md bg-red-600 px-3 py-1 text-[13.6px] font-semibold text-white transition hover:bg-red-700"
-        >
-          Sign in
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <TutorRequestButton variant="topbar" />
+          <Link
+            href="/login"
+            className="rounded-md bg-red-600 px-3 py-1 text-[13.6px] font-semibold text-white transition hover:bg-red-700"
+          >
+            Sign in
+          </Link>
+        </div>
       </div>
     );
   }
@@ -265,6 +269,7 @@ export default function TrialTimerBanner() {
             {access.email && (
               <span className="font-mono text-[13.6px] text-red-700">{access.email}</span>
             )}
+            <TutorRequestButton variant="topbar" />
             <button
               type="button"
               onClick={() => {
