@@ -30,6 +30,7 @@ import OutcomeDrawer from '@/components/OutcomeDrawer';
 import TopicalWorksheetRunner from '@/components/TopicalWorksheetRunner';
 import TrialTimerBanner from '@/components/TrialTimerBanner';
 import ConfidenceHeatmap from '@/components/ConfidenceHeatmap';
+import ParentStudentLookup from '@/components/ParentStudentLookup';
 
 const LEVELS: Qualification[] = [
   'Year 7',
@@ -561,10 +562,10 @@ export default function PortalPage() {
           )}
         </div>
       <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 shadow-2xs"><div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 shadow-2xs">{(activeSection === 'all' || activeSection === 'heatmap') && (
-<ConfidenceHeatmap
+<>{isParent && (<div className="mb-5"><ParentStudentLookup /></div>)}<ConfidenceHeatmap
             readOnly={isParent}
             selectedTier={selectedTier}
-            onTierChange={setSelectedTier} topics={topics} activeTopicId={activeTopic?.id ?? ''} selectedSubtopic={selectedSubtopic} checkedOutcomes={checkedOutcomes} onSelectSubtopic={(topicId, sub) => { setSelectedTopicId(topicId); setSelectedSubtopic(sub); }} onMarkMastered={(outcomeId, checked) => toggleOutcome(outcomeId, checked)} />
+            onTierChange={setSelectedTier} topics={topics} activeTopicId={activeTopic?.id ?? ''} selectedSubtopic={selectedSubtopic} checkedOutcomes={checkedOutcomes} onSelectSubtopic={(topicId, sub) => { setSelectedTopicId(topicId); setSelectedSubtopic(sub); }} onMarkMastered={(outcomeId, checked) => toggleOutcome(outcomeId, checked)} /></>
 )}</div></div>
       {(activeSection === 'all' || activeSection === 'outcomes') && (
 <section className="space-y-4 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 shadow-2xs">
