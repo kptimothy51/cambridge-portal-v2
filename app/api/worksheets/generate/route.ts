@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { PDFDocument } from 'pdf-lib';
-import { createAdminClient } from '@/lib/supabase/server';
+import { createClient } from '@supabase/supabase-js';
 
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
 const MAX_PDF_PAGES = 15;
@@ -263,7 +263,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const supabase = createAdminClient();
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  );
+  await supabase.storage.createBucket('worksheets', { public: false }).catch(() => null);
   const stamp = Date.now();
   const safeKey = paperKey.replace(/[^a-zA-Z0-9_-]/g, '_');
   const savedFileName = safeKey + '-' + stamp + '.pdf';
