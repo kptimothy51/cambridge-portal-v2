@@ -567,17 +567,17 @@ export default function PortalPage() {
 <section className="space-y-4 rounded-xl border border-blue-200 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2>01 - Concepts &amp; Learning Outcomes</h2>
-          <button
+          {isAdmin && (<button
             type="button"
             onClick={handleDeleteSelectedTopic}
             disabled={!activeTopic}
             className="rounded-lg border border-rose-200 px-3 py-1.5 text-[13.6px] font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50 disabled:opacity-40"
           >
             Delete Selected Topic
-          </button>
+          </button>)}
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        {isAdmin && (<div className="flex flex-wrap gap-2">
           <input
             type="text"
             value={newTopicTitle}
@@ -592,9 +592,9 @@ export default function PortalPage() {
           >
             + Add Topic
           </button>
-        </div>
+        </div>)}
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+        {isAdmin && (<div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
           <select
   value={newSubtopic}
   onChange={(e) => setNewSubtopic(e.target.value)}
@@ -631,7 +631,7 @@ export default function PortalPage() {
           className="cme-btn-primary rounded-lg px-4 py-2 transition disabled:opacity-40"
         >
           + Add Subtopic / Learning Outcome
-        </button>
+        </button>)}
 
         <div className="space-y-2.5 border-t border-blue-100 pt-4">
           {visibleOutcomes.length === 0 ? (
@@ -665,16 +665,16 @@ export default function PortalPage() {
                       <p className={isDone ? 'text-emerald-900' : 'text-slate-700'}>
                         {item.text}
                       </p>
-                      <OutcomeDrawer scopeKey={scopeKey} outcomeId={item.id} subtopic={item.subtopic} tier={item.tier} outcomeText={item.text} isMastered={isDone} onMarkMastered={(checked) => toggleOutcome(item.id, checked)} />
+                      <OutcomeDrawer isAdmin={isAdmin} scopeKey={scopeKey} outcomeId={item.id} subtopic={item.subtopic} tier={item.tier} outcomeText={item.text} isMastered={isDone} onMarkMastered={(checked) => toggleOutcome(item.id, checked)} />
                     </div>
                   </label>
-                  <button
+                  {isAdmin && (<button
                     type="button"
                     onClick={() => handleDeleteOutcome(item.id)}
                     className="shrink-0 rounded border border-rose-200 bg-white px-2.5 py-1 text-[13.6px] font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50"
                   >
                     Delete
-                  </button>
+                  </button>)}
                 </div>
               );
             })
@@ -682,7 +682,7 @@ export default function PortalPage() {
         </div>
       </section>
 )}
-      {activePaper && activeKey && (activeSection === 'all' || activeSection === 'questions') && (
+      {isAdmin && activePaper && activeKey && (activeSection === 'all' || activeSection === 'questions') && (
 <PaperBulkImporter
           paperKey={activeKey}
           paperLabel={activePaper.label}
@@ -691,8 +691,7 @@ export default function PortalPage() {
       )}
       </div>
       {activePaper && activeKey && (activeSection === 'all' || activeSection === 'worksheets') && (
-<TopicalWorksheetRunner
-          paperKey={activeKey}
+<TopicalWorksheetRunner isAdmin={isAdmin} paperKey={activeKey}
           paperLabel={activePaper.label}
         />
       )}

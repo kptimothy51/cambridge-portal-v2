@@ -17,6 +17,7 @@ export interface WorksheetQuestion {
 }
 
 interface TopicalWorksheetRunnerProps {
+  isAdmin?: boolean;
   paperKey: string;
   paperLabel: string;
 }
@@ -81,6 +82,7 @@ function buildSinglePageUrl(rawUrl: string, pageNum: number): string {
 }
 
 export default function TopicalWorksheetRunner({
+  isAdmin = false,
   paperKey,
   paperLabel,
 }: TopicalWorksheetRunnerProps) {
@@ -349,7 +351,7 @@ export default function TopicalWorksheetRunner({
           <span className="rounded-full border border-blue-200 bg-sky-50 px-3 py-1 text-[13.6px] font-semibold uppercase tracking-wider text-blue-800">
             {status}
           </span>
-          {questions.length > 0 && (
+          {isAdmin && questions.length > 0 && (
             <button
               type="button"
               onClick={handleClearWorksheet}
@@ -362,7 +364,7 @@ export default function TopicalWorksheetRunner({
       </div>
 
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-200 bg-sky-50/60 p-3 print:hidden">
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-[13.6px] font-semibold text-white hover:bg-indigo-700">
+        {isAdmin && (<label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-[13.6px] font-semibold text-white hover:bg-indigo-700">
           <span>Upload Topical Questions PDF</span>
           <input
             type="file"
@@ -374,7 +376,7 @@ export default function TopicalWorksheetRunner({
               handlePdfUpload(picked);
             }}
           />
-        </label>
+        </label>)}
 
         <input
           type="text"
@@ -455,13 +457,13 @@ export default function TopicalWorksheetRunner({
                           {awarded} / {q.marks}
                         </span>
                       )}
-                      <button
+                      {isAdmin && (<button
                         type="button"
                         onClick={() => handleDeleteQuestion(q.id)}
                         className="rounded border border-rose-200 bg-white px-2 py-0.5 text-[13.6px] font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50 print:hidden"
                       >
                         Delete
-                      </button>
+                      </button>)}
                     </div>
                   </div>
 

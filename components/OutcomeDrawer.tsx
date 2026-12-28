@@ -22,6 +22,7 @@ interface GeneratedLesson {
 }
 
 interface OutcomeDrawerProps {
+  isAdmin?: boolean;
   scopeKey: string;
   outcomeId: string;
   subtopic: string;
@@ -32,6 +33,7 @@ interface OutcomeDrawerProps {
 }
 
 export default function OutcomeDrawer({
+  isAdmin = false,
   scopeKey,
   outcomeId,
   subtopic,
@@ -256,7 +258,7 @@ export default function OutcomeDrawer({
 
           {tab === 'explore' && (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-sky-50/60 p-3">
+              {isAdmin && (<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-sky-50/60 p-3">
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-3.5 py-1.5 text-[13.6px] font-semibold text-white hover:bg-indigo-700">
                   <span>Upload PDF Notes</span>
                   <input
@@ -276,7 +278,7 @@ export default function OutcomeDrawer({
                       ? 'Loaded saved PDF lesson'
                       : 'Max 12 MB PDF - auto-saves to Supabase')}
                 </span>
-              </div>
+              </div>)}
 
               <ConceptVisuals
                 outcomeText={outcomeText}
