@@ -154,7 +154,7 @@ export default function PortalPage() {
     [activeTopic]
   );
 
-    const [selectedTier, setSelectedTier] = useState<'Core' | 'Extended'>('Core');
+      const [selectedTier, setSelectedTier] = useState<'Core' | 'Extended'>('Core');
   const [selectedSubtopic, setSelectedSubtopic] = useState<string>('ALL');
   const visibleOutcomes = useMemo(
     () =>
@@ -345,14 +345,32 @@ export default function PortalPage() {
       : '';
 
   return (
+    <div className={
+      'min-h-screen transition-colors duration-300 ' +
+      (activeSection === 'heatmap'
+        ? 'bg-blue-50'
+        : activeSection === 'outcomes'
+          ? 'bg-emerald-50'
+          : activeSection === 'questions'
+            ? 'bg-indigo-50'
+            : activeSection === 'worksheets'
+              ? 'bg-sky-50'
+              : 'bg-slate-50')
+    }>
     <main className="mx-auto max-w-5xl space-y-6 p-6 tabular-nums">
       <div className="space-y-6 print:hidden">
       <header className="cme-callout flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
         <div className="space-y-1">
           <h1>Cambridge Made Easy Portal</h1>
-          <p className="text-[13.6px] text-blue-900/80">
-            Isolated storage key: <code>{activeKey}</code>
-          </p>
+          {isAdmin ? (
+            <p className="text-[13.6px] text-blue-900/80">
+              Isolated storage key: <code>{activeKey}</code>
+            </p>
+          ) : (
+            <p className="text-[13.6px] text-slate-600">
+              Personalised KS3, IGCSE &amp; AS/A Level Revision Workspace
+            </p>
+          )}
         </div>
         <span
           className={`rounded-full border px-3 py-1 text-[13.6px] font-semibold uppercase tracking-[0.04em] ${
@@ -440,8 +458,12 @@ export default function PortalPage() {
         {/* PORTAL_4_DASHBOARD */}
         {/* ROLE_AWARE_DASHBOARD */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-[13.6px]">
-          <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-700">
-            <span>{isParent ? 'Parent / Teacher view (read-only)' : 'Learner mode'}</span>
+          <div>
+            {isParent && (
+              <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-700">
+                Parent / Teacher view (read-only)
+              </span>
+            )}
           </div>
           <a
             href="/"
@@ -465,7 +487,7 @@ export default function PortalPage() {
               onClick={() => setActiveSection('outcomes')}
               className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'outcomes' ? 'border-indigo-600 bg-indigo-50 text-indigo-900' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
             >
-              <div className="text-[13.6px] font-semibold uppercase tracking-wide">01 � Outcomes</div>
+              <div className="text-[13.6px] font-semibold uppercase tracking-wide">01 · Outcomes</div>
               <div className="mt-0.5 text-[13.6px] opacity-80">Concepts &amp; LOs</div>
             </button>
           )}
@@ -475,7 +497,7 @@ export default function PortalPage() {
               onClick={() => setActiveSection('questions')}
               className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'questions' ? 'border-amber-600 bg-amber-50 text-amber-950' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
             >
-              <div className="text-[13.6px] font-semibold uppercase tracking-wide">02 � Paper Bank</div>
+              <div className="text-[13.6px] font-semibold uppercase tracking-wide">02 · Paper Bank</div>
               <div className="mt-0.5 text-[13.6px] opacity-80">Papers &amp; MS</div>
             </button>
           )}
@@ -484,7 +506,7 @@ export default function PortalPage() {
             onClick={() => setActiveSection('worksheets')}
             className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'worksheets' ? 'border-sky-600 bg-sky-50 text-sky-900' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
           >
-            <div className="text-[13.6px] font-semibold uppercase tracking-wide">03 � Worksheets</div>
+            <div className="text-[13.6px] font-semibold uppercase tracking-wide">03 · Worksheets</div>
             <div className="mt-0.5 text-[13.6px] opacity-80">{isParent ? 'Session report' : 'PDF runner'}</div>
           </button>
           {isAdmin && (
@@ -500,11 +522,11 @@ export default function PortalPage() {
         </div>
 
         {/* PORTAL_SECTION_PREVIEW */}
-        <div className="rounded-xl border border-indigo-100 bg-[#eff6ff] px-4 py-3 text-[13.6px] text-slate-800">
+        <div className="rounded-xl bg-white/85 px-4 py-3 text-[13.6px] text-slate-700">
           {activeSection === null && (
             <div>
               <p className="font-semibold text-[#4f46e5]">Select a dashboard card above to open that workspace below</p>
-              <p className="mt-0.5 text-slate-600">Heatmap checks mastery &amp; generates your diagnostic report � 01 edits concepts &amp; outcomes � 02 imports paper questions � 03 runs topical PDF worksheets. Timer runs continuously once started (logging out does not pause it).</p>
+              <p className="mt-0.5 text-slate-600">Heatmap tracks your syllabus readiness · 01 Outcomes opens interactive concepts &amp; quizzes · 02 Paper Bank provides past papers &amp; mark schemes · 03 Worksheets runs topical practice. Timer runs continuously once started (logging out does not pause it).</p>
             </div>
           )}
           {activeSection === 'heatmap' && (
@@ -515,19 +537,19 @@ export default function PortalPage() {
           )}
           {activeSection === 'outcomes' && (
             <div>
-              <p className="font-semibold text-[#4f46e5]">Below: 01 � Concepts &amp; Learning Outcomes</p>
-              <p className="mt-0.5 text-slate-600">Add or delete outcomes with confirmation prompts, pick subtopics from the dropdown, and open Explore Concept, Quick Check, or My Notes.</p>
+              <p className="font-semibold text-[#4f46e5]">Below: 01 · Concepts &amp; Learning Outcomes</p>
+              <p className="mt-0.5 text-slate-600">Pick subtopics from the dropdown and click Explore Concept for Quick Check, Mindmap & Preview, Interactive Notes, and downloadable Concept Comics.</p>
             </div>
           )}
           {activeSection === 'questions' && (
             <div>
-              <p className="font-semibold text-[#4f46e5]">Below: 02 � Isolated Paper Question Bank</p>
+              <p className="font-semibold text-[#4f46e5]">Below: 02 · Isolated Paper Question Bank</p>
               <p className="mt-0.5 text-slate-600">Paste --- pipe-separated MCQ or structured questions saved under the active paper key without mixing papers.</p>
             </div>
           )}
           {activeSection === 'worksheets' && (
             <div>
-              <p className="font-semibold text-[#4f46e5]">Below: 03 � Topical PDF Worksheet &amp; Session Report</p>
+              <p className="font-semibold text-[#4f46e5]">Below: 03 · Topical PDF Worksheet &amp; Session Report</p>
               <p className="mt-0.5 text-slate-600">Upload topical PDFs (up to 15 pages / 20 MB), use the 5-tab Cambridge symbol bar, attempt-gated answers, 10-question checkpoints, and print-only report.</p>
             </div>
           )}
@@ -599,19 +621,38 @@ export default function PortalPage() {
         </div>
       </section>
 )}
-      {isAdmin && activePaper && activeKey && (activeSection === 'all' || activeSection === 'questions') && (
-<PaperBulkImporter
+      {activePaper && activeKey && (activeSection === 'all' || activeSection === 'questions') && (
+        <PaperBulkImporter
+          isAdmin={isAdmin}
           paperKey={activeKey}
           paperLabel={activePaper.label}
           paperKind={activePaper.kind}
+          papers={activeSubject?.papers ?? []}
+          activePaperId={activePaper.id}
+          onSelectPaper={setPaperId}
+          selectedSubtopic={selectedSubtopic}
+          subtopics={subtopics}
         />
       )}
       </div>
       {activePaper && activeKey && (activeSection === 'all' || activeSection === 'worksheets') && (
-<TopicalWorksheetRunner isAdmin={isAdmin} paperKey={activeKey}
-          paperLabel={activePaper.label}
+        <TopicalWorksheetRunner
+          isAdmin={isAdmin}
+          paperKey={
+            activeKey +
+            (activeTopic ? ':' + activeTopic.id : '') +
+            (selectedSubtopic !== 'ALL' ? ':' + selectedSubtopic : '')
+          }
+          paperLabel={
+            activePaper.label +
+            (selectedSubtopic !== 'ALL' ? ' · ' + selectedSubtopic : '')
+          }
+          papers={activeSubject?.papers ?? []}
+          activePaperId={activePaper.id}
+          onSelectPaper={setPaperId}
         />
       )}
     </main>
+    </div>
   );
 }

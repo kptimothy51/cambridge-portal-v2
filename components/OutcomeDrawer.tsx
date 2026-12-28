@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import ConceptVisuals from '@/components/ConceptVisuals';
 
-type DrawerTab = 'notes' | 'mindmap' | 'comic' | 'check';
+type DrawerTab = 'check' | 'mindmap' | 'notes' | 'comic';
 
 interface GeneratedLesson {
   steps: Array<{ label: string; body: string }>;
@@ -16,12 +16,6 @@ interface GeneratedLesson {
       insight: string;
     }>;
   } | null;
-  comic?: Array<{
-    panel: number;
-    speaker: string;
-    caption: string;
-    visualCue: string;
-  }>;
   quickCheck: Array<{
     prompt: string;
     options: string[];
@@ -34,6 +28,14 @@ interface GeneratedLesson {
     rightBucket: string;
     items: Array<{ label: string; bucket: 'left' | 'right' }>;
   } | null;
+}
+
+interface UploadedComic {
+  title: string;
+  fileName: string;
+  storageName: string;
+  isPdf: boolean;
+  uploadedAt: string;
 }
 
 interface OutcomeDrawerProps {
@@ -58,12 +60,14 @@ export default function OutcomeDrawer({
   onMarkMastered,
 }: OutcomeDrawerProps) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<DrawerTab>('notes');
+  const [tab, setTab] = useState<DrawerTab>('check');
   const [step, setStep] = useState<number>(0);
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
 
   const [lesson, setLesson] = useState<GeneratedLesson | null>(null);
+  const [comic, setComic] = useState<UploadedComic | null>(null);
   const [genStatus, setGenStatus] = useState<string>('');
+  const [comicStatus, setComicStatus] = useState<string>('');
   const [quizPicked, setQuizPicked] = useState<Record<number, string>>({});
   const [pickedSorterItem, setPickedSorterItem] = useState<string | null>(null);
   const [placedSorter, setPlacedSorter] = useState<Record<string, 'left' | 'right'>>({});
@@ -89,14 +93,31 @@ export default function OutcomeDrawer({
       )
       .catch(() => {});
 
+    fetch(
+      '/api/portal/state?scope_key=' +
+        encodeURIComponent(scopeKey) +
+        '&paper_tab=outcome_comics'
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (data: { payload?: Record<string, UploadedComic> | null } | null) => {
+          if (cancelled) return;
+          const savedComic = data?.payload?.[outcomeId];
+          if (savedComic && savedComic.storageName) {
+            setComic(savedComic);
+          }
+        }
+      )
+      .catch(() => {});
+
     return () => {
       cancelled = true;
     };
   }, [open, scopeKey, outcomeId]);
 
-  function handlePdfUpload(file: File | undefined) {
+  function handlePdfNotesUpload(file: File | undefined) {
     if (!file) return;
-    setGenStatus('Generating Interactive Notes, Mindmap, Comic & Quick Check from PDF...');
+    setGenStatus('Generating Quick Check, Mindmap & Interactive Notes from PDF...');
     const form = new FormData();
     form.append('file', file);
     form.append('scopeKey', scopeKey);
@@ -122,7 +143,7 @@ export default function OutcomeDrawer({
           setPlacedSorter({});
           setPickedSorterItem(null);
           setQuizPicked({});
-          setGenStatus('Saved interactive lesson from PDF');
+          setGenStatus('Saved interactive notes, mindmap & quick check');
         } else {
           setGenStatus('Empty response');
         }
@@ -131,6 +152,68 @@ export default function OutcomeDrawer({
         const msg = err instanceof Error ? err.message : 'Upload failed';
         setGenStatus(msg);
       });
+  }
+
+  function handleComicUpload(file: File | undefined) {
+    if (!file) return;
+    setComicStatus('Uploading Comic Card...');
+    const form = new FormData();
+    form.append('comicFile', file);
+    form.append('scopeKey', scopeKey);
+    form.append('outcomeId', outcomeId);
+    form.append('title', subtopic + ' — Concept Comic');
+
+    fetch('/api/notes/comic-upload', {
+      method: 'POST',
+      body: form,
+    })
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error || 'Comic upload failed');
+        }
+        return data as { comic?: UploadedComic };
+      })
+      .then((data) => {
+        if (data.comic) {
+          setComic(data.comic);
+          setComicStatus('Comic Card saved');
+        }
+      })
+      .catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : 'Upload failed';
+        setComicStatus(msg);
+      });
+  }
+
+  function handleDeleteComic() {
+    setComicStatus('Removing comic...');
+    fetch(
+      '/api/portal/state?scope_key=' +
+        encodeURIComponent(scopeKey) +
+        '&paper_tab=outcome_comics'
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { payload?: Record<string, UploadedComic> | null } | null) => {
+        const next = { ...(data?.payload || {}) };
+        delete next[outcomeId];
+        return fetch('/api/portal/state', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            scope_key: scopeKey,
+            paper_tab: 'outcome_comics',
+            payload: next,
+          }),
+        });
+      })
+      .then((res) => {
+        if (res.ok) {
+          setComic(null);
+          setComicStatus('Comic removed');
+        }
+      })
+      .catch(() => setComicStatus('Failed to remove'));
   }
 
   const defaultSteps = [
@@ -179,36 +262,6 @@ export default function OutcomeDrawer({
 
   const mindmap = lesson?.mindmap ?? defaultMindmap;
 
-  const defaultComic = [
-    {
-      panel: 1,
-      speaker: 'Student',
-      caption: 'How do I start tackling "' + subtopic + '" without losing marks?',
-      visualCue: 'Student looking at a Cambridge exam paper with a magnifying glass.',
-    },
-    {
-      panel: 2,
-      speaker: 'Cambridge Tutor',
-      caption: 'First, underline the command word in: ' + outcomeText,
-      visualCue: 'Tutor highlighting key terms on a clean revision board.',
-    },
-    {
-      panel: 3,
-      speaker: 'Cambridge Tutor',
-      caption: 'Watch out for units, labels, and tier-specific details (' + tier + ' tier).',
-      visualCue: 'Warning signpost pointing to common exam pitfalls.',
-    },
-    {
-      panel: 4,
-      speaker: 'Student',
-      caption: 'Got it! Ready to test myself in Quick Check now.',
-      visualCue: 'Student giving a confident thumbs-up beside a checklist.',
-    },
-  ];
-
-  const comicPanels =
-    lesson?.comic && lesson.comic.length > 0 ? lesson.comic : defaultComic;
-
   const checkChoices = [
     'I can state the key rule and solve a standard question from memory',
     'I recognize the idea but still need to review the interactive notes',
@@ -241,6 +294,14 @@ export default function OutcomeDrawer({
     ? 'mt-2 inline-flex items-center rounded-full border border-indigo-600 bg-indigo-600 px-3.5 py-1 text-[13.6px] font-semibold text-white transition'
     : 'mt-2 inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1 text-[13.6px] font-semibold text-indigo-700 hover:bg-indigo-100 transition';
 
+  const comicInlineUrl = comic
+    ? '/api/files/download?file=' +
+      encodeURIComponent(comic.storageName) +
+      '&name=' +
+      encodeURIComponent(comic.fileName)
+    : '';
+  const comicDownloadUrl = comic ? comicInlineUrl + '&download=1' : '';
+
   return (
     <div className="w-full" onClick={(e) => e.stopPropagation()}>
       <button
@@ -260,36 +321,65 @@ export default function OutcomeDrawer({
           className="mt-3 space-y-4 rounded-2xl border border-indigo-200 border-b-4 bg-white p-4 shadow-xs"
         >
           {isAdmin && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3">
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-3.5 py-1.5 text-[13.6px] font-semibold text-white hover:bg-indigo-700">
-                <span>Upload PDF Notes (Auto-Builds Notes, Mindmap, Comic &amp; Quiz)</span>
-                <input
-                  type="file"
-                  accept="application/pdf,.pdf"
-                  className="hidden"
-                  onChange={(e) => {
-                    const picked = e.target.files?.[0];
-                    e.target.value = '';
-                    handlePdfUpload(picked);
-                  }}
-                />
-              </label>
-              <span className="text-[13.6px] font-medium text-slate-600">
-                {genStatus ||
-                  (lesson
-                    ? 'Interactive lesson active'
-                    : 'Admin only · Max 12 MB PDF')}
-              </span>
+            <div className="grid grid-cols-1 gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-3.5 py-1.5 text-[13.6px] font-semibold text-white hover:bg-indigo-700">
+                  <span>1. Upload PDF Notes (AI Mindmap, Notes &amp; Quiz)</span>
+                  <input
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    className="hidden"
+                    onChange={(e) => {
+                      const picked = e.target.files?.[0];
+                      e.target.value = '';
+                      handlePdfNotesUpload(picked);
+                    }}
+                  />
+                </label>
+                <p className="text-[13.6px] text-slate-600">
+                  {genStatus || (lesson ? 'Interactive notes & mindmap active' : 'PDF up to 12 MB')}
+                </p>
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-amber-600 px-3.5 py-1.5 text-[13.6px] font-semibold text-white hover:bg-amber-700">
+                    <span>2. Upload Comic Card (PDF / Image)</span>
+                    <input
+                      type="file"
+                      accept="application/pdf,image/png,image/jpeg,image/webp,.pdf,.png,.jpg,.jpeg,.webp"
+                      className="hidden"
+                      onChange={(e) => {
+                        const picked = e.target.files?.[0];
+                        e.target.value = '';
+                        handleComicUpload(picked);
+                      }}
+                    />
+                  </label>
+                  {comic && (
+                    <button
+                      type="button"
+                      onClick={handleDeleteComic}
+                      className="rounded-full border border-rose-200 bg-white px-2.5 py-1 text-[13.6px] font-semibold text-rose-700 hover:bg-rose-50"
+                    >
+                      Remove Comic
+                    </button>
+                  )}
+                </div>
+                <p className="text-[13.6px] text-slate-600">
+                  {comicStatus || (comic ? 'Uploaded: ' + comic.fileName : 'Downloadable by learners')}
+                </p>
+              </div>
             </div>
           )}
 
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
-                ['notes', 'Interactive Notes'],
-                ['mindmap', 'Mindmap & Preview'],
-                ['comic', 'Concept Comic'],
                 ['check', 'Quick Check'],
+                ['mindmap', 'Mindmap & Preview'],
+                ['notes', 'Interactive Notes'],
+                ['comic', 'Concept Comics'],
               ] as const
             ).map(([id, label]) => {
               const active = tab === id;
@@ -308,6 +398,119 @@ export default function OutcomeDrawer({
               );
             })}
           </div>
+
+          {tab === 'check' && (
+            <div className="space-y-3">
+              {lesson && lesson.quickCheck.length > 0 && (
+                <div className="space-y-3 border-b border-indigo-100 pb-3">
+                  {lesson.quickCheck.map((q, qIdx) => {
+                    const chosen = quizPicked[qIdx];
+                    return (
+                      <div
+                        key={q.prompt}
+                        className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/40 p-3"
+                      >
+                        <p className="text-[13.6px] font-medium text-slate-900">
+                          {q.prompt}
+                        </p>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {q.options.map((opt) => {
+                            const active = chosen === opt;
+                            const optClass =
+                              active && opt === q.answer
+                                ? 'cme-mastered rounded-xl border border-b-4 p-2.5 text-left text-[13.6px] font-semibold'
+                                : active
+                                  ? 'rounded-xl border border-rose-300 border-b-4 bg-rose-50 p-2.5 text-left text-[13.6px] font-semibold text-rose-800'
+                                  : 'rounded-xl border border-indigo-200 border-b-4 bg-white p-2.5 text-left text-[13.6px] font-medium text-slate-800 hover:bg-indigo-50';
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() => {
+                                  setQuizPicked((prev) => ({
+                                    ...prev,
+                                    [qIdx]: opt,
+                                  }));
+                                  if (opt === q.answer) {
+                                    onMarkMastered(true);
+                                  }
+                                }}
+                                className={optClass}
+                              >
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {chosen && (
+                          <p className="text-[13.6px] font-medium text-slate-700">
+                            {q.explanation}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <p className="text-[13.6px] font-medium text-slate-800">
+                How confident are you with this outcome right now?
+              </p>
+              {checkChoices.map((choice, idx) => {
+                const picked = selectedChoice === idx;
+                const choiceClass =
+                  picked && idx === 0
+                    ? 'cme-mastered w-full rounded-xl border border-b-4 p-3 text-left text-[13.6px] font-medium transition'
+                    : picked
+                      ? 'w-full rounded-xl border border-indigo-400 border-b-4 bg-indigo-50 p-3 text-left text-[13.6px] font-medium text-indigo-900 transition'
+                      : 'w-full rounded-xl border border-indigo-200 border-b-4 bg-white p-3 text-left text-[13.6px] font-medium text-slate-800 hover:bg-indigo-50 transition';
+                return (
+                  <button
+                    key={choice}
+                    type="button"
+                    onClick={() => handlePickChoice(idx)}
+                    className={choiceClass}
+                  >
+                    {choice}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {tab === 'mindmap' && (
+            <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
+              <div className="rounded-xl border-2 border-emerald-600 bg-white p-3.5 text-center shadow-xs">
+                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[13.6px] font-semibold uppercase tracking-wider text-emerald-800">
+                  Core Concept Map
+                </span>
+                <h4 className="mt-1.5 font-bold text-slate-900">
+                  {mindmap.centralIdea}
+                </h4>
+                <p className="mt-1 text-slate-600">{mindmap.overview}</p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {mindmap.branches.map((branch, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-emerald-200 bg-white p-3.5 space-y-1.5 shadow-2xs"
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5 font-semibold text-emerald-800">
+                      <span className="rounded bg-emerald-50 px-2 py-0.5 border border-emerald-200">
+                        {branch.from}
+                      </span>
+                      <span>→</span>
+                      <span className="rounded bg-indigo-50 px-2 py-0.5 border border-indigo-200 text-indigo-800">
+                        {branch.to}
+                      </span>
+                    </div>
+                    <p className="text-slate-700">{branch.insight}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {tab === 'notes' && (
             <div className="space-y-3">
@@ -418,142 +621,43 @@ export default function OutcomeDrawer({
             </div>
           )}
 
-          {tab === 'mindmap' && (
-            <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
-              <div className="rounded-xl border-2 border-emerald-600 bg-white p-3.5 text-center shadow-xs">
-                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[13.6px] font-semibold uppercase tracking-wider text-emerald-800">
-                  Core Concept Map
-                </span>
-                <h4 className="mt-1.5 font-bold text-slate-900">
-                  {mindmap.centralIdea}
-                </h4>
-                <p className="mt-1 text-slate-600">{mindmap.overview}</p>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {mindmap.branches.map((branch, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-xl border border-emerald-200 bg-white p-3.5 space-y-1.5 shadow-2xs"
-                  >
-                    <div className="flex flex-wrap items-center gap-1.5 font-semibold text-emerald-800">
-                      <span className="rounded bg-emerald-50 px-2 py-0.5 border border-emerald-200">
-                        {branch.from}
-                      </span>
-                      <span>→</span>
-                      <span className="rounded bg-indigo-50 px-2 py-0.5 border border-indigo-200 text-indigo-800">
-                        {branch.to}
-                      </span>
-                    </div>
-                    <p className="text-slate-700">{branch.insight}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
           {tab === 'comic' && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {comicPanels.map((p, idx) => (
-                <div
-                  key={idx}
-                  className="flex flex-col justify-between rounded-xl border-2 border-slate-800 bg-amber-50/60 p-3.5 space-y-2 shadow-2xs"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[13.6px] font-bold text-white">
-                      PANEL {p.panel || idx + 1}
-                    </span>
-                    <span className="font-semibold text-indigo-700">
-                      {p.speaker}
-                    </span>
+            <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-4">
+              {!comic ? (
+                <p className="text-slate-600">
+                  No comic card has been uploaded for this outcome yet.
+                </p>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="font-bold text-amber-950">{comic.title}</h4>
+                      <p className="text-slate-600">Read-only visual comic card · Downloadable</p>
+                    </div>
+                    <a
+                      href={comicDownloadUrl}
+                      download={comic.fileName}
+                      className="rounded-full bg-amber-600 px-4 py-1.5 font-semibold text-white hover:bg-amber-700"
+                    >
+                      Download Comic Card
+                    </a>
                   </div>
-                  <p className="rounded-lg border border-amber-200 bg-white p-2.5 font-medium text-slate-900">
-                    &ldquo;{p.caption}&rdquo;
-                  </p>
-                  <p className="italic text-slate-500">
-                    Scene: {p.visualCue}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
 
-          {tab === 'check' && (
-            <div className="space-y-3">
-              {lesson && lesson.quickCheck.length > 0 && (
-                <div className="space-y-3 border-b border-indigo-100 pb-3">
-                  {lesson.quickCheck.map((q, qIdx) => {
-                    const chosen = quizPicked[qIdx];
-                    return (
-                      <div
-                        key={q.prompt}
-                        className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/40 p-3"
-                      >
-                        <p className="text-[13.6px] font-medium text-slate-900">
-                          {q.prompt}
-                        </p>
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                          {q.options.map((opt) => {
-                            const active = chosen === opt;
-                            const optClass =
-                              active && opt === q.answer
-                                ? 'cme-mastered rounded-xl border border-b-4 p-2.5 text-left text-[13.6px] font-semibold'
-                                : active
-                                  ? 'rounded-xl border border-rose-300 border-b-4 bg-rose-50 p-2.5 text-left text-[13.6px] font-semibold text-rose-800'
-                                  : 'rounded-xl border border-indigo-200 border-b-4 bg-white p-2.5 text-left text-[13.6px] font-medium text-slate-800 hover:bg-indigo-50';
-                            return (
-                              <button
-                                key={opt}
-                                type="button"
-                                onClick={() => {
-                                  setQuizPicked((prev) => ({
-                                    ...prev,
-                                    [qIdx]: opt,
-                                  }));
-                                  if (opt === q.answer) {
-                                    onMarkMastered(true);
-                                  }
-                                }}
-                                className={optClass}
-                              >
-                                {opt}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        {chosen && (
-                          <p className="text-[13.6px] font-medium text-slate-700">
-                            {q.explanation}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                  {comic.isPdf ? (
+                    <iframe
+                      src={comicInlineUrl}
+                      title={comic.title}
+                      className="h-[480px] w-full rounded-xl border border-amber-200 bg-white"
+                    />
+                  ) : (
+                    <img
+                      src={comicInlineUrl}
+                      alt={comic.title}
+                      className="max-h-[520px] w-full rounded-xl border border-amber-200 bg-white object-contain"
+                    />
+                  )}
+                </>
               )}
-
-              <p className="text-[13.6px] font-medium text-slate-800">
-                How confident are you with this outcome right now?
-              </p>
-              {checkChoices.map((choice, idx) => {
-                const picked = selectedChoice === idx;
-                const choiceClass =
-                  picked && idx === 0
-                    ? 'cme-mastered w-full rounded-xl border border-b-4 p-3 text-left text-[13.6px] font-medium transition'
-                    : picked
-                      ? 'w-full rounded-xl border border-indigo-400 border-b-4 bg-indigo-50 p-3 text-left text-[13.6px] font-medium text-indigo-900 transition'
-                      : 'w-full rounded-xl border border-indigo-200 border-b-4 bg-white p-3 text-left text-[13.6px] font-medium text-slate-800 hover:bg-indigo-50 transition';
-                return (
-                  <button
-                    key={choice}
-                    type="button"
-                    onClick={() => handlePickChoice(idx)}
-                    className={choiceClass}
-                  >
-                    {choice}
-                  </button>
-                );
-              })}
             </div>
           )}
         </div>

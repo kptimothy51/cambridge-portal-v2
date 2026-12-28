@@ -272,10 +272,11 @@ export default function TrialTimerBanner() {
   }
 
   const expired = secondsLeft <= 0;
-  const barClass =
-    access.status === 'paid' && !expired
-      ? 'rounded-xl border border-red-200 bg-red-50/50 px-4 py-3 text-[13.6px] text-red-700 space-y-3'
-      : 'rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13.6px] text-red-700 space-y-3';
+  const barClass = expired
+    ? 'rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13.6px] text-rose-800 space-y-3'
+    : access.status === 'paid'
+      ? 'rounded-xl border border-emerald-200 bg-[#ecfdf5] px-4 py-3 text-[13.6px] text-emerald-950 space-y-3'
+      : 'rounded-xl border border-slate-200 bg-white px-4 py-3 text-[13.6px] text-slate-800 space-y-3 shadow-2xs';
 
   const statusText = expired
     ? 'Your free trial has ended. Choose a time pass below to keep studying.'
@@ -310,7 +311,7 @@ export default function TrialTimerBanner() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-medium">{statusText}</span>
             {!expired && (
-              <span className="rounded bg-white px-2 py-0.5 font-mono text-[13.6px] font-semibold text-red-700 tabular-nums">
+              <span className={'rounded border border-slate-200 bg-white px-2.5 py-0.5 font-mono text-[13.6px] font-semibold tabular-nums ' + (expired ? 'text-rose-700' : access.status === 'paid' ? 'text-emerald-800' : 'text-[#4f46e5]')}>
                 {formatCountdown(secondsLeft)}
               </span>
             )}
@@ -318,19 +319,12 @@ export default function TrialTimerBanner() {
 
           <div className="flex flex-wrap items-center gap-2">
             {access.email && (
-              <span className="font-mono text-[13.6px] text-red-700">{access.email}</span>
+              <span className="font-mono text-[13.6px] text-slate-600">{access.email}</span>
             )}
             <button
               type="button"
               onClick={() => setShowParentBox((prev) => !prev)}
-              className="rounded-md border border-red-300 bg-white px-2.5 py-1 text-[13.6px] font-medium text-red-700 transition hover:bg-red-100"
-            >
-              {showParentBox ? 'Hide Parent CC' : 'Parent CC'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowParentBox((prev) => !prev)}
-              className="rounded-md border border-red-300 bg-white px-2.5 py-1 text-[13.6px] font-medium text-red-700 transition hover:bg-red-100"
+              className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[13.6px] font-medium text-slate-700 transition hover:bg-slate-100"
             >
               {showParentBox ? 'Hide Parent CC' : 'Parent CC'}
             </button>
@@ -341,7 +335,7 @@ export default function TrialTimerBanner() {
                 setShowPlans((prev) => !prev);
                 setError('');
               }}
-              className="rounded-md bg-red-600 px-3 py-1 text-[13.6px] font-semibold text-white transition hover:bg-red-700"
+              className={expired ? 'rounded-md bg-rose-600 px-3 py-1 text-[13.6px] font-semibold text-white transition hover:bg-rose-700' : 'rounded-md bg-[#4f46e5] px-3 py-1 text-[13.6px] font-semibold text-white transition hover:bg-indigo-700'}
             >
               {showPlans ? 'Hide passes' : expired ? 'Choose a pass' : 'Add time'}
             </button>
@@ -349,7 +343,7 @@ export default function TrialTimerBanner() {
               type="button"
               disabled={signingOut}
               onClick={handleSignOut}
-              className="rounded-md border border-red-300 bg-white px-3 py-1 text-[13.6px] font-semibold text-red-700 transition hover:bg-red-100 disabled:opacity-60"
+              className="rounded-md border border-slate-300 bg-white px-3 py-1 text-[13.6px] font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
             >
               {signingOut ? 'Logging out...' : 'Log out'}
             </button>

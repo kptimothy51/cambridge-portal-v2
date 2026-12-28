@@ -491,8 +491,8 @@ export default function ConfidenceHeatmap({
                   onClick={() => onSelectSubtopic(cell.topicId, cell.subtopic)}
                   className={'rounded-lg border p-3 text-left transition ' + tone + ring}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[13.6px] font-semibold">{cell.subtopic}</span>
+                  <div className="flex items-start justify-between gap-2">
+                    <span title={cell.subtopic} className="text-[13.6px] font-semibold leading-snug break-words">{cell.subtopic}</span>
                     <span className="shrink-0 font-mono text-[13.6px] tabular-nums">
                       {cell.mastered}M · {cell.partial}P / {cell.total}
                     </span>
@@ -544,7 +544,7 @@ export default function ConfidenceHeatmap({
                     key={item.key}
                     className="flex items-center justify-between gap-2 text-[13.6px] text-emerald-950"
                   >
-                    <span className="truncate font-medium">{item.subtopic}</span>
+                    <span title={item.subtopic} className="font-medium leading-snug break-words">{item.subtopic}</span>
                     <span className="shrink-0 font-mono text-[13.6px] tabular-nums">
                       {item.pct + '%'}
                     </span>
@@ -569,7 +569,7 @@ export default function ConfidenceHeatmap({
                     key={item.key}
                     className="flex items-center justify-between gap-2 text-[13.6px] text-slate-900"
                   >
-                    <span className="truncate font-medium">{item.subtopic}</span>
+                    <span title={item.subtopic} className="font-medium leading-snug break-words">{item.subtopic}</span>
                     <span className="shrink-0 font-mono text-[13.6px] tabular-nums">
                       {item.pct + '%'}
                     </span>

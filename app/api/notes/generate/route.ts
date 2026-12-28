@@ -15,12 +15,6 @@ export interface GeneratedLesson {
       insight: string;
     }>;
   } | null;
-  comic?: Array<{
-    panel: number;
-    speaker: string;
-    caption: string;
-    visualCue: string;
-  }>;
   quickCheck: Array<{
     prompt: string;
     options: string[];
@@ -69,19 +63,6 @@ const RESPONSE_SCHEMA = {
       },
       required: ['centralIdea', 'overview', 'branches'],
     },
-    comic: {
-      type: 'ARRAY',
-      items: {
-        type: 'OBJECT',
-        properties: {
-          panel: { type: 'INTEGER' },
-          speaker: { type: 'STRING' },
-          caption: { type: 'STRING' },
-          visualCue: { type: 'STRING' },
-        },
-        required: ['panel', 'speaker', 'caption', 'visualCue'],
-      },
-    },
     quickCheck: {
       type: 'ARRAY',
       items: {
@@ -120,7 +101,7 @@ const RESPONSE_SCHEMA = {
       required: ['title', 'leftBucket', 'rightBucket', 'items'],
     },
   },
-  required: ['steps', 'mindmap', 'comic', 'quickCheck'],
+  required: ['steps', 'mindmap', 'quickCheck'],
 };
 
 export async function POST(req: NextRequest) {
@@ -175,13 +156,12 @@ export async function POST(req: NextRequest) {
 
   const pdfBase64 = Buffer.from(await file.arrayBuffer()).toString('base64');
   const prompt = [
-    'Use ONLY the attached PDF notes to build an engaging, web-native interactive lesson for this Cambridge learning outcome:',
+    'Use ONLY the attached PDF notes to build a web-native interactive lesson for this Cambridge learning outcome:',
     outcomeText || outcomeId,
-    '1. steps: Return 3-4 clear, bite-sized interactive note cards (1-2 sentences each) covering key definitions, rules, or formulas from the PDF.',
-    '2. mindmap: Return a centralIdea, a 1-sentence overview, and 3-5 directional branches (from -> to -> insight) showing how concepts connect from what to what.',
-    '3. comic: Return a 4-panel educational comic strip (panels 1 to 4) where a Cambridge Tutor and Student discuss the concept, solve a mini-example, and spotlight a common exam trap from the notes. Include speaker, dialogue caption, and a brief visualCue.',
-    '4. quickCheck: Return 3 multiple-choice Quick Check questions with 4 options each derived strictly from the attached notes.',
-    '5. sorter: Return a 4-item two-bucket tap-to-place sorter when the topic fits a comparison (otherwise null).',
+    '1. quickCheck: Return 3 multiple-choice Quick Check questions with 4 options each derived strictly from the attached notes.',
+    '2. mindmap: Return a centralIdea, a 1-sentence overview, and 3-5 directional branches (from -> to -> insight) showing how ideas connect from what to what.',
+    '3. steps: Turn the attached PDF notes into 3-4 clear, bite-sized interactive note cards (1-2 sentences each) covering definitions, laws, formulas, and exam points.',
+    '4. sorter: Return a 4-item two-bucket tap-to-place interactive sorter when the notes compare two categories (otherwise null).',
   ].join('\n');
 
   const candidateModels = Array.from(
@@ -193,8 +173,7 @@ export async function POST(req: NextRequest) {
   let lastErrText = '';
 
   for (const modelName of candidateModels) {
-    const modelUrl =
-      'https://googleapis.com' + modelName + ':generateContent';
+    const modelUrl = `https://googleapis.com{modelName}:generateContent`;
 
     for (let attempt = 1; attempt <= 2; attempt++) {
       const res = await fetch(modelUrl, {
