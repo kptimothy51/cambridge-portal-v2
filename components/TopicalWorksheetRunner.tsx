@@ -20,9 +20,6 @@ interface TopicalWorksheetRunnerProps {
   papers?: Array<{ id: string; label: string }>;
   activePaperId?: string;
   onSelectPaper?: (id: any) => void;
-  papers?: Array<{ id: string; label: string }>;
-  activePaperId?: string;
-  onSelectPaper?: (id: any) => void;
   isAdmin?: boolean;
   paperKey: string;
   paperLabel: string;
@@ -88,9 +85,6 @@ function buildSinglePageUrl(rawUrl: string, pageNum: number): string {
 }
 
 export default function TopicalWorksheetRunner({
-  papers = [],
-  activePaperId = '',
-  onSelectPaper,
   papers = [],
   activePaperId = '',
   onSelectPaper,
@@ -253,7 +247,7 @@ export default function TopicalWorksheetRunner({
     return Math.min(q.marks, earned);
   }
 
-  function handleMarkWork() {
+  async function handleMarkWork() {
     const nextTicks: Record<string, boolean> = { ...selfTicks };
     const nextRevealed: Record<string, boolean> = { ...revealed };
     for (const q of questions) {

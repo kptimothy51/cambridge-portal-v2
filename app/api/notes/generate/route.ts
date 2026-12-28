@@ -194,8 +194,7 @@ export async function POST(req: NextRequest) {
 
   for (const modelName of candidateModels) {
     const modelUrl =
-      'https://googleapis.com' + modelName +
-      ':generateContent';
+      'https://googleapis.com' + modelName + ':generateContent';
 
     for (let attempt = 1; attempt <= 2; attempt++) {
       const res = await fetch(modelUrl, {

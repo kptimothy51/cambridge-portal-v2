@@ -66,9 +66,6 @@ export default function TrialTimerBanner() {
   const [showParentBox, setShowParentBox] = useState<boolean>(false);
   const [parentEmail, setParentEmail] = useState<string>('');
   const [savingParent, setSavingParent] = useState<boolean>(false);
-  const [showParentBox, setShowParentBox] = useState<boolean>(false);
-  const [parentEmail, setParentEmail] = useState<string>('');
-  const [savingParent, setSavingParent] = useState<boolean>(false);
 
   const showNotification = useCallback((message: string) => {
     setFeedback(message);
@@ -190,7 +187,7 @@ export default function TrialTimerBanner() {
     }
   }
 
-    async function handleSaveParentEmail(e: FormEvent<HTMLFormElement>) {
+      async function handleSaveParentEmail(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSavingParent(true);
     setError('');
@@ -223,38 +220,6 @@ export default function TrialTimerBanner() {
     }
   }
 
-    async function handleSaveParentEmail(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setSavingParent(true);
-    setError('');
-    try {
-      const supabase = getBrowserSupabase();
-      const { data } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (!token) return;
-      const res = await fetch('/api/milestones/notify', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: 'Bearer ' + token,
-        },
-        body: JSON.stringify({
-          kind: 'save_parent_email',
-          parentEmail: parentEmail.trim(),
-        }),
-      });
-      if (res.ok) {
-        setShowParentBox(false);
-        showNotification(
-          parentEmail.trim()
-            ? 'Parent/Guardian email saved (' + parentEmail.trim() + '). Milestone Wrapped cards will CC them.'
-            : 'Parent/Guardian email cleared.'
-        );
-      }
-    } finally {
-      setSavingParent(false);
-    }
-  }
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -403,7 +368,7 @@ export default function TrialTimerBanner() {
           </p>
         )}
 
-                {showParentBox && (
+                                {showParentBox && (
           <form
             onSubmit={handleSaveParentEmail}
             className="flex flex-wrap items-center gap-2 rounded-lg border border-red-200 bg-white p-3 text-[13.6px] text-red-700"
@@ -428,30 +393,6 @@ export default function TrialTimerBanner() {
           </form>
         )}
 
-                {showParentBox && (
-          <form
-            onSubmit={handleSaveParentEmail}
-            className="flex flex-wrap items-center gap-2 rounded-lg border border-red-200 bg-white p-3 text-[13.6px] text-red-700"
-          >
-            <span className="font-medium">
-              Parent / Guardian email (receives Cambridge Study Wrapped progress cards):
-            </span>
-            <input
-              type="email"
-              value={parentEmail}
-              onChange={(e) => setParentEmail(e.target.value)}
-              placeholder="parent@example.com"
-              className="min-w-52 flex-1 rounded-md border border-red-300 px-3 py-1 text-[13.6px] text-red-700 placeholder:text-red-300"
-            />
-            <button
-              type="submit"
-              disabled={savingParent}
-              className="rounded-md bg-red-600 px-3 py-1 text-[13.6px] font-semibold text-white hover:bg-red-700 disabled:opacity-60"
-            >
-              {savingParent ? 'Saving...' : 'Save CC'}
-            </button>
-          </form>
-        )}
 
         {showPlans && (
           <div className="space-y-3 pt-1">
