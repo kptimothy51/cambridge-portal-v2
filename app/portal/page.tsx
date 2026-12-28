@@ -525,11 +525,64 @@ export default function PortalPage() {
         {/* PORTAL_SECTION_PREVIEW */}
         <div className="rounded-xl bg-white/85 px-4 py-3 text-[13.6px] text-slate-700">
           {activeSection === null && (
-            <div>
-              <p className="font-semibold text-[#4f46e5]">Select a dashboard card above to open that workspace below</p>
-              <p className="mt-0.5 text-slate-600">Heatmap tracks your syllabus readiness · 01 Outcomes opens interactive concepts &amp; quizzes · 02 Paper Bank provides past papers &amp; mark schemes · 03 Worksheets runs topical practice. Timer runs continuously once started (logging out does not pause it).</p>
-            </div>
-          )}
+  <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 space-y-5 shadow-xs">
+    <div className="max-w-2xl space-y-1">
+      <p className="text-[12px] font-semibold text-[#4f46e5]">Welcome back</p>
+      <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+        Choose a revision mode for {activeSubject?.code ?? '0580'}
+      </h2>
+      <p className="text-[13.6px] text-slate-600">
+        Pick any card below to jump straight into your workspace. Timer runs continuously once started (logging out does not pause it).
+      </p>
+    </div>
+
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <button
+        type="button"
+        onClick={() => setActiveSection('heatmap')}
+        className="text-left rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 hover:border-emerald-400 transition-colors"
+      >
+        <p className="text-[13.6px] font-semibold text-emerald-950">Heatmap &amp; Diagnostic</p>
+        <p className="text-[12.5px] text-emerald-900/80 mt-1">
+          {isParent ? 'Read-only report & learner lookup.' : 'Review mastered vs weak outcomes and priority queue.'}
+        </p>
+      </button>
+
+      {!isParent && (
+        <button
+          type="button"
+          onClick={() => setActiveSection('outcomes')}
+          className="text-left rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 hover:border-indigo-400 transition-colors"
+        >
+          <p className="text-[13.6px] font-semibold text-indigo-950">01 · Outcomes</p>
+          <p className="text-[12.5px] text-indigo-900/80 mt-1">Explore Quick Check, Mindmap, Notes, and Comics.</p>
+        </button>
+      )}
+
+      {!isParent && (
+        <button
+          type="button"
+          onClick={() => setActiveSection('questions')}
+          className="text-left rounded-xl border border-amber-200 bg-amber-50/70 p-4 hover:border-amber-400 transition-colors"
+        >
+          <p className="text-[13.6px] font-semibold text-amber-950">02 · Paper Bank</p>
+          <p className="text-[12.5px] text-amber-900/80 mt-1">Isolated Paper 1–6 packs and stored mark schemes.</p>
+        </button>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setActiveSection('worksheets')}
+        className="text-left rounded-xl border border-sky-200 bg-sky-50/70 p-4 hover:border-sky-400 transition-colors"
+      >
+        <p className="text-[13.6px] font-semibold text-sky-950">03 · Worksheets</p>
+        <p className="text-[12.5px] text-sky-900/80 mt-1">
+          {isParent ? 'View session report.' : 'Attempt-gated practice with symbol bar and PDF report.'}
+        </p>
+      </button>
+    </div>
+  </div>
+)}
           {activeSection === 'heatmap' && (
             <div>
               <p className="font-semibold text-[#4f46e5]">Below: Heatmap, Mastery Check &amp; Diagnostic Report</p>

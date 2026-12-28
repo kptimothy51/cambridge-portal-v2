@@ -10,7 +10,7 @@ export default function LandingPage() {
           <div className="flex items-center gap-6">
             <span className="font-bold tracking-tight text-slate-900">Cambridge Made Easy</span>
             <nav className="hidden items-center gap-5 font-medium text-slate-600 sm:flex">
-              <a href="#syllabuses" className="hover:text-[#4f46e5]">
+              <a href="/syllabuses" className="hover:text-[#4f46e5]">
                 Syllabuses
               </a>
               <a href="#features" className="hover:text-[#4f46e5]">
