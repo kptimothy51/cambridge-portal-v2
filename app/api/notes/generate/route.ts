@@ -6,6 +6,21 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
 export interface GeneratedLesson {
   steps: Array<{ label: string; body: string }>;
+  mindmap?: {
+    centralIdea: string;
+    overview: string;
+    branches: Array<{
+      from: string;
+      to: string;
+      insight: string;
+    }>;
+  } | null;
+  comic?: Array<{
+    panel: number;
+    speaker: string;
+    caption: string;
+    visualCue: string;
+  }>;
   quickCheck: Array<{
     prompt: string;
     options: string[];
@@ -32,6 +47,39 @@ const RESPONSE_SCHEMA = {
           body: { type: 'STRING' },
         },
         required: ['label', 'body'],
+      },
+    },
+    mindmap: {
+      type: 'OBJECT',
+      properties: {
+        centralIdea: { type: 'STRING' },
+        overview: { type: 'STRING' },
+        branches: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              from: { type: 'STRING' },
+              to: { type: 'STRING' },
+              insight: { type: 'STRING' },
+            },
+            required: ['from', 'to', 'insight'],
+          },
+        },
+      },
+      required: ['centralIdea', 'overview', 'branches'],
+    },
+    comic: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          panel: { type: 'INTEGER' },
+          speaker: { type: 'STRING' },
+          caption: { type: 'STRING' },
+          visualCue: { type: 'STRING' },
+        },
+        required: ['panel', 'speaker', 'caption', 'visualCue'],
       },
     },
     quickCheck: {
@@ -72,14 +120,14 @@ const RESPONSE_SCHEMA = {
       required: ['title', 'leftBucket', 'rightBucket', 'items'],
     },
   },
-  required: ['steps', 'quickCheck'],
+  required: ['steps', 'mindmap', 'comic', 'quickCheck'],
 };
 
 export async function POST(req: NextRequest) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     return NextResponse.json(
-      { error: 'GEMINI_API_KEY is missing from .env.local' },
+      { error: 'GEMINI_API_KEY is missing from environment variables' },
       { status: 500 }
     );
   }
@@ -127,54 +175,80 @@ export async function POST(req: NextRequest) {
 
   const pdfBase64 = Buffer.from(await file.arrayBuffer()).toString('base64');
   const prompt = [
-    'Use only the attached PDF notes to build an interactive lesson for this Cambridge learning outcome:',
+    'Use ONLY the attached PDF notes to build an engaging, web-native interactive lesson for this Cambridge learning outcome:',
     outcomeText || outcomeId,
-    'Return 3 short, clear concept steps (1-2 sentences each), 2 multiple-choice Quick Check questions with 4 options each, and one 4-item two-bucket tap-to-place sorter when the topic fits a binary comparison (otherwise null).',
+    '1. steps: Return 3-4 clear, bite-sized interactive note cards (1-2 sentences each) covering key definitions, rules, or formulas from the PDF.',
+    '2. mindmap: Return a centralIdea, a 1-sentence overview, and 3-5 directional branches (from -> to -> insight) showing how concepts connect from what to what.',
+    '3. comic: Return a 4-panel educational comic strip (panels 1 to 4) where a Cambridge Tutor and Student discuss the concept, solve a mini-example, and spotlight a common exam trap from the notes. Include speaker, dialogue caption, and a brief visualCue.',
+    '4. quickCheck: Return 3 multiple-choice Quick Check questions with 4 options each derived strictly from the attached notes.',
+    '5. sorter: Return a 4-item two-bucket tap-to-place sorter when the topic fits a comparison (otherwise null).',
   ].join('\n');
 
- const geminiHost = ['generativelanguage', 'googleapis', 'com'].join('.');
-const geminiPath = ['/v1beta/models/', GEMINI_MODEL, ':generateContent'].join('');
-const geminiUrl = 'https://' + geminiHost + geminiPath;
+  const candidateModels = Array.from(
+    new Set([GEMINI_MODEL, 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'])
+  );
 
+  let geminiJson: any = null;
+  let lastStatus = 500;
+  let lastErrText = '';
 
+  for (const modelName of candidateModels) {
+    const modelUrl =
+      'https://googleapis.com' + modelName +
+      ':generateContent';
 
-
-  const geminiRes = await fetch(geminiUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': apiKey,
-    },
-    body: JSON.stringify({
-      contents: [
-        {
-          parts: [
-            { text: prompt },
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const res = await fetch(modelUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify({
+          contents: [
             {
-              inline_data: {
-                mime_type: 'application/pdf',
-                data: pdfBase64,
-              },
+              parts: [
+                { text: prompt },
+                {
+                  inline_data: {
+                    mime_type: 'application/pdf',
+                    data: pdfBase64,
+                  },
+                },
+              ],
             },
           ],
-        },
-      ],
-      generationConfig: {
-        responseMimeType: 'application/json',
-        responseSchema: RESPONSE_SCHEMA,
-      },
-    }),
-  });
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: RESPONSE_SCHEMA,
+          },
+        }),
+      });
 
-  if (!geminiRes.ok) {
-    const errText = await geminiRes.text();
+      if (res.ok) {
+        geminiJson = await res.json();
+        break;
+      }
+
+      lastStatus = res.status;
+      lastErrText = await res.text();
+      if (res.status === 503 || res.status === 429) {
+        await new Promise((r) => setTimeout(r, attempt * 1500));
+        continue;
+      }
+      break;
+    }
+
+    if (geminiJson) break;
+  }
+
+  if (!geminiJson) {
     return NextResponse.json(
-      { error: 'Gemini request failed (' + geminiRes.status + '): ' + errText },
+      { error: 'Gemini request failed (' + lastStatus + '): ' + lastErrText },
       { status: 502 }
     );
   }
 
-  const geminiJson = await geminiRes.json();
   const rawText = geminiJson?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (typeof rawText !== 'string') {
     return NextResponse.json(

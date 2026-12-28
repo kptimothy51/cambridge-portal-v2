@@ -154,6 +154,7 @@ export default function PortalPage() {
     [activeTopic]
   );
 
+    const [selectedTier, setSelectedTier] = useState<'Core' | 'Extended'>('Core');
   const [selectedSubtopic, setSelectedSubtopic] = useState<string>('ALL');
   const visibleOutcomes = useMemo(
     () =>
@@ -166,8 +167,7 @@ export default function PortalPage() {
   );
 
   const [newTopicTitle, setNewTopicTitle] = useState('');
-  const [selectedTier, setSelectedTier] = useState<'Core' | 'Extended'>('Core');
-  const [activeSection, setActiveSection] = useState<'heatmap' | 'outcomes' | 'questions' | 'worksheets' | 'all' | null>(null);
+    const [activeSection, setActiveSection] = useState<'heatmap' | 'outcomes' | 'questions' | 'worksheets' | 'all' | null>(null);
   const [portalRole, setPortalRole] = useState<'learner' | 'parent' | 'admin'>('learner');
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -436,25 +436,6 @@ export default function PortalPage() {
         </label>
       </section>
 
-      <nav className="flex flex-wrap gap-2 border-b border-blue-200 pb-3">
-        {activeSubject?.papers.map((p) => {
-          const isActive = p.id === activePaper?.id;
-          const tabClass = isActive
-            ? 'rounded-lg border px-3.5 py-2 transition cme-btn-primary border-indigo-600'
-            : 'rounded-lg border px-3.5 py-2 transition border-blue-200 bg-white text-slate-800 hover:bg-blue-50';
-          return (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => setPaperId(p.id)}
-              className={tabClass}
-            >
-              {p.label}
-            </button>
-          );
-        })}
-      </nav>
-
         <TrialTimerBanner />
         {/* PORTAL_4_DASHBOARD */}
         {/* ROLE_AWARE_DASHBOARD */}
@@ -469,11 +450,11 @@ export default function PortalPage() {
             Home
           </a>
         </div>
-        <div className={'grid grid-cols-2 gap-2 ' + (isAdmin ? 'sm:grid-cols-5' : isParent ? 'sm:grid-cols-2' : 'sm:grid-cols-3')}>
+        <div className={'grid grid-cols-2 gap-2 ' + (isAdmin ? 'sm:grid-cols-5' : isParent ? 'sm:grid-cols-2' : 'sm:grid-cols-4')}>
           <button
             type="button"
             onClick={() => setActiveSection('heatmap')}
-            className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'heatmap' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
+            className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'heatmap' ? 'border-emerald-600 bg-emerald-50 text-emerald-900' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
           >
             <div className="text-[13.6px] font-semibold uppercase tracking-wide">Heatmap</div>
             <div className="mt-0.5 text-[13.6px] opacity-80">{isParent ? 'Read-only report' : 'Mastery & tier'}</div>
@@ -482,7 +463,7 @@ export default function PortalPage() {
             <button
               type="button"
               onClick={() => setActiveSection('outcomes')}
-              className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'outcomes' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
+              className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'outcomes' ? 'border-indigo-600 bg-indigo-50 text-indigo-900' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
             >
               <div className="text-[13.6px] font-semibold uppercase tracking-wide">01 � Outcomes</div>
               <div className="mt-0.5 text-[13.6px] opacity-80">Concepts &amp; LOs</div>
@@ -492,16 +473,16 @@ export default function PortalPage() {
             <button
               type="button"
               onClick={() => setActiveSection('questions')}
-              className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'questions' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
+              className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'questions' ? 'border-amber-600 bg-amber-50 text-amber-950' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
             >
               <div className="text-[13.6px] font-semibold uppercase tracking-wide">02 � Paper Bank</div>
-              <div className="mt-0.5 text-[13.6px] opacity-80">Bulk import</div>
+              <div className="mt-0.5 text-[13.6px] opacity-80">Papers &amp; MS</div>
             </button>
           )}
           <button
             type="button"
             onClick={() => setActiveSection('worksheets')}
-            className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'worksheets' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
+            className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'worksheets' ? 'border-sky-600 bg-sky-50 text-sky-900' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
           >
             <div className="text-[13.6px] font-semibold uppercase tracking-wide">03 � Worksheets</div>
             <div className="mt-0.5 text-[13.6px] opacity-80">{isParent ? 'Session report' : 'PDF runner'}</div>
@@ -557,83 +538,22 @@ export default function PortalPage() {
             </div>
           )}
         </div>
-      {(activeSection === 'all' || activeSection === 'heatmap') && (
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 shadow-2xs"><div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 shadow-2xs">{(activeSection === 'all' || activeSection === 'heatmap') && (
 <ConfidenceHeatmap
             readOnly={isParent}
             selectedTier={selectedTier}
             onTierChange={setSelectedTier} topics={topics} activeTopicId={activeTopic?.id ?? ''} selectedSubtopic={selectedSubtopic} checkedOutcomes={checkedOutcomes} onSelectSubtopic={(topicId, sub) => { setSelectedTopicId(topicId); setSelectedSubtopic(sub); }} onMarkMastered={(outcomeId, checked) => toggleOutcome(outcomeId, checked)} />
-)}
+)}</div></div>
       {(activeSection === 'all' || activeSection === 'outcomes') && (
-<section className="space-y-4 rounded-xl border border-blue-200 bg-white p-5">
+<section className="space-y-4 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2>01 - Concepts &amp; Learning Outcomes</h2>
-          {isAdmin && (<button
-            type="button"
-            onClick={handleDeleteSelectedTopic}
-            disabled={!activeTopic}
-            className="rounded-lg border border-rose-200 px-3 py-1.5 text-[13.6px] font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50 disabled:opacity-40"
-          >
-            Delete Selected Topic
-          </button>)}
+          
         </div>
 
-        {isAdmin && (<div className="flex flex-wrap gap-2">
-          <input
-            type="text"
-            value={newTopicTitle}
-            onChange={(e) => setNewTopicTitle(e.target.value)}
-            placeholder="New topic name"
-            className="min-w-64 flex-1 rounded-lg border border-blue-200 bg-white p-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-          />
-          <button
-            type="button"
-            onClick={handleAddTopic}
-            className="cme-btn-primary rounded-lg px-4 py-2 transition"
-          >
-            + Add Topic
-          </button>
-        </div>)}
+        
 
-        {isAdmin && (<>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-          <select
-  value={newSubtopic}
-  onChange={(e) => setNewSubtopic(e.target.value)}
-  className="rounded-lg border border-blue-200 bg-white p-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
->
-  <option value="">Select subtopic</option>
-  {Array.from(new Set((activeTopic?.outcomes ?? []).map((o) => o.subtopic).filter(Boolean))).map((sub) => (
-    <option key={sub} value={sub}>
-      {sub}
-    </option>
-  ))}
-</select>
-          <select
-            value={newTier}
-            onChange={(e) => setNewTier(e.target.value as Tier)}
-            className="rounded-lg border border-blue-200 bg-white p-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
-          >
-            <option value="Core">Core</option>
-            <option value="Supplement">Supplement</option>
-          </select>
-          <input
-            type="text"
-            value={newOutcomeText}
-            onChange={(e) => setNewOutcomeText(e.target.value)}
-            placeholder="Learning outcome text"
-            className="rounded-lg border border-blue-200 bg-white p-2 text-slate-900 focus:border-indigo-600 focus:outline-none sm:col-span-2"
-          />
-        </div>
-
-        <button
-          type="button"
-          onClick={handleAddOutcome}
-          disabled={!activeTopic}
-          className="cme-btn-primary rounded-lg px-4 py-2 transition disabled:opacity-40"
-        >
-          + Add Subtopic / Learning Outcome
-        </button>
-        </>)}
+        
 
 
         <div className="space-y-2.5 border-t border-blue-100 pt-4">
@@ -671,13 +591,7 @@ export default function PortalPage() {
                       <OutcomeDrawer isAdmin={isAdmin} scopeKey={scopeKey} outcomeId={item.id} subtopic={item.subtopic} tier={item.tier} outcomeText={item.text} isMastered={isDone} onMarkMastered={(checked) => toggleOutcome(item.id, checked)} />
                     </div>
                   </label>
-                  {isAdmin && (<button
-                    type="button"
-                    onClick={() => handleDeleteOutcome(item.id)}
-                    className="shrink-0 rounded border border-rose-200 bg-white px-2.5 py-1 text-[13.6px] font-semibold uppercase tracking-wider text-rose-700 hover:bg-rose-50"
-                  >
-                    Delete
-                  </button>)}
+                  
                 </div>
               );
             })

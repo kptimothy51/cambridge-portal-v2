@@ -3,10 +3,25 @@
 import { useEffect, useState } from 'react';
 import ConceptVisuals from '@/components/ConceptVisuals';
 
-type DrawerTab = 'explore' | 'check' | 'notes';
+type DrawerTab = 'notes' | 'mindmap' | 'comic' | 'check';
 
 interface GeneratedLesson {
   steps: Array<{ label: string; body: string }>;
+  mindmap?: {
+    centralIdea: string;
+    overview: string;
+    branches: Array<{
+      from: string;
+      to: string;
+      insight: string;
+    }>;
+  } | null;
+  comic?: Array<{
+    panel: number;
+    speaker: string;
+    caption: string;
+    visualCue: string;
+  }>;
   quickCheck: Array<{
     prompt: string;
     options: string[];
@@ -43,11 +58,9 @@ export default function OutcomeDrawer({
   onMarkMastered,
 }: OutcomeDrawerProps) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<DrawerTab>('explore');
+  const [tab, setTab] = useState<DrawerTab>('notes');
   const [step, setStep] = useState<number>(0);
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
-  const [note, setNote] = useState('');
-  const [noteStatus, setNoteStatus] = useState<'Idle' | 'Saving...' | 'Saved'>('Idle');
 
   const [lesson, setLesson] = useState<GeneratedLesson | null>(null);
   const [genStatus, setGenStatus] = useState<string>('');
@@ -58,21 +71,6 @@ export default function OutcomeDrawer({
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-
-    fetch(
-      '/api/portal/state?scope_key=' +
-        encodeURIComponent(scopeKey) +
-        '&paper_tab=notes'
-    )
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { payload?: Record<string, string> | null } | null) => {
-        if (cancelled) return;
-        const savedNotes = data?.payload;
-        if (savedNotes && typeof savedNotes[outcomeId] === 'string') {
-          setNote(savedNotes[outcomeId]);
-        }
-      })
-      .catch(() => {});
 
     fetch(
       '/api/portal/state?scope_key=' +
@@ -96,34 +94,9 @@ export default function OutcomeDrawer({
     };
   }, [open, scopeKey, outcomeId]);
 
-  function handleSaveNote() {
-    setNoteStatus('Saving...');
-    fetch(
-      '/api/portal/state?scope_key=' +
-        encodeURIComponent(scopeKey) +
-        '&paper_tab=notes'
-    )
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { payload?: Record<string, string> | null } | null) => {
-        const existing =
-          data?.payload && typeof data.payload === 'object' ? data.payload : {};
-        return fetch('/api/portal/state', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            scope_key: scopeKey,
-            paper_tab: 'notes',
-            payload: { ...existing, [outcomeId]: note },
-          }),
-        });
-      })
-      .then((res) => setNoteStatus(res.ok ? 'Saved' : 'Idle'))
-      .catch(() => setNoteStatus('Idle'));
-  }
-
   function handlePdfUpload(file: File | undefined) {
     if (!file) return;
-    setGenStatus('Generating from PDF...');
+    setGenStatus('Generating Interactive Notes, Mindmap, Comic & Quick Check from PDF...');
     const form = new FormData();
     form.append('file', file);
     form.append('scopeKey', scopeKey);
@@ -149,7 +122,7 @@ export default function OutcomeDrawer({
           setPlacedSorter({});
           setPickedSorterItem(null);
           setQuizPicked({});
-          setGenStatus('Saved lesson');
+          setGenStatus('Saved interactive lesson from PDF');
         } else {
           setGenStatus('Empty response');
         }
@@ -171,15 +144,15 @@ export default function OutcomeDrawer({
     {
       label: '2 - Anchor to ' + subtopic,
       body:
-        'Write down the core formula, diagram label, or definition for ' +
+        'Review the core formula, diagram label, or definition for ' +
         subtopic +
         ' (' +
         tier +
         ' tier) before tackling past-paper questions.',
     },
     {
-      label: '3 - Test yourself without notes',
-      body: 'Switch to Quick Check below to verify recall, then mark this outcome mastered once you can explain it in one clean sentence.',
+      label: '3 - Verify with Quick Check',
+      body: 'Switch to Quick Check to test your recall, then mark this outcome mastered once you can explain it cleanly.',
     },
   ];
 
@@ -187,10 +160,59 @@ export default function OutcomeDrawer({
     lesson && lesson.steps.length > 0 ? lesson.steps : defaultSteps;
   const safeStep = Math.min(step, conceptSteps.length - 1);
 
+  const defaultMindmap = {
+    centralIdea: subtopic,
+    overview: 'Core concept connections for ' + outcomeText,
+    branches: [
+      {
+        from: 'Key Definition / Rule',
+        to: 'Core Mechanism',
+        insight: 'Identify the exact scientific terms required in ' + tier + ' tier mark schemes.',
+      },
+      {
+        from: 'Core Mechanism',
+        to: 'Exam Application',
+        insight: 'Link the concept directly to data, graphs, or structured calculations.',
+      },
+    ],
+  };
+
+  const mindmap = lesson?.mindmap ?? defaultMindmap;
+
+  const defaultComic = [
+    {
+      panel: 1,
+      speaker: 'Student',
+      caption: 'How do I start tackling "' + subtopic + '" without losing marks?',
+      visualCue: 'Student looking at a Cambridge exam paper with a magnifying glass.',
+    },
+    {
+      panel: 2,
+      speaker: 'Cambridge Tutor',
+      caption: 'First, underline the command word in: ' + outcomeText,
+      visualCue: 'Tutor highlighting key terms on a clean revision board.',
+    },
+    {
+      panel: 3,
+      speaker: 'Cambridge Tutor',
+      caption: 'Watch out for units, labels, and tier-specific details (' + tier + ' tier).',
+      visualCue: 'Warning signpost pointing to common exam pitfalls.',
+    },
+    {
+      panel: 4,
+      speaker: 'Student',
+      caption: 'Got it! Ready to test myself in Quick Check now.',
+      visualCue: 'Student giving a confident thumbs-up beside a checklist.',
+    },
+  ];
+
+  const comicPanels =
+    lesson?.comic && lesson.comic.length > 0 ? lesson.comic : defaultComic;
+
   const checkChoices = [
     'I can state the key rule and solve a standard question from memory',
-    'I recognize the idea but still need to check my notes mid-step',
-    'I need to review this concept from scratch first',
+    'I recognize the idea but still need to review the interactive notes',
+    'I need to study this concept from scratch first',
   ];
 
   function handlePickChoice(idx: number) {
@@ -216,33 +238,64 @@ export default function OutcomeDrawer({
   }
 
   const toggleClass = open
-    ? 'mt-2 inline-flex items-center rounded-full border border-indigo-600 bg-indigo-600 px-3 py-1 text-[13.6px] font-semibold text-white transition'
-    : 'mt-2 inline-flex items-center rounded-full border border-blue-200 bg-sky-50 px-3 py-1 text-[13.6px] font-semibold text-indigo-700 hover:bg-blue-50 transition';
+    ? 'mt-2 inline-flex items-center rounded-full border border-indigo-600 bg-indigo-600 px-3.5 py-1 text-[13.6px] font-semibold text-white transition'
+    : 'mt-2 inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-1 text-[13.6px] font-semibold text-indigo-700 hover:bg-indigo-100 transition';
 
   return (
-    <div className="w-full">
+    <div className="w-full" onClick={(e) => e.stopPropagation()}>
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={(e) => {
+          e.preventDefault();
+          setOpen((prev) => !prev);
+        }}
         className={toggleClass}
       >
-        {open ? 'Close Drawer' : 'Open Interactive Drawer'}
+        {open ? 'Close Concept' : 'Explore Concept'}
       </button>
 
       {open && (
-        <div className="mt-3 space-y-4 rounded-2xl border border-blue-200 border-b-4 bg-white p-4 shadow-xs">
+        <div
+          onClick={(e) => e.preventDefault()}
+          className="mt-3 space-y-4 rounded-2xl border border-indigo-200 border-b-4 bg-white p-4 shadow-xs"
+        >
+          {isAdmin && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3">
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-3.5 py-1.5 text-[13.6px] font-semibold text-white hover:bg-indigo-700">
+                <span>Upload PDF Notes (Auto-Builds Notes, Mindmap, Comic &amp; Quiz)</span>
+                <input
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  className="hidden"
+                  onChange={(e) => {
+                    const picked = e.target.files?.[0];
+                    e.target.value = '';
+                    handlePdfUpload(picked);
+                  }}
+                />
+              </label>
+              <span className="text-[13.6px] font-medium text-slate-600">
+                {genStatus ||
+                  (lesson
+                    ? 'Interactive lesson active'
+                    : 'Admin only · Max 12 MB PDF')}
+              </span>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
-                ['explore', 'Explore Concept'],
+                ['notes', 'Interactive Notes'],
+                ['mindmap', 'Mindmap & Preview'],
+                ['comic', 'Concept Comic'],
                 ['check', 'Quick Check'],
-                ['notes', 'My Notes'],
               ] as const
             ).map(([id, label]) => {
               const active = tab === id;
               const pillClass = active
                 ? 'rounded-full bg-indigo-600 px-3.5 py-1.5 text-[13.6px] font-semibold text-white transition'
-                : 'rounded-full border border-blue-200 bg-sky-50/70 px-3.5 py-1.5 text-[13.6px] font-semibold text-slate-700 hover:bg-blue-50 transition';
+                : 'rounded-full border border-indigo-200 bg-indigo-50/60 px-3.5 py-1.5 text-[13.6px] font-semibold text-slate-700 hover:bg-indigo-100 transition';
               return (
                 <button
                   key={id}
@@ -256,37 +309,15 @@ export default function OutcomeDrawer({
             })}
           </div>
 
-          {tab === 'explore' && (
+          {tab === 'notes' && (
             <div className="space-y-3">
-              {isAdmin && (<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-sky-50/60 p-3">
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-3.5 py-1.5 text-[13.6px] font-semibold text-white hover:bg-indigo-700">
-                  <span>Upload PDF Notes</span>
-                  <input
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    className="hidden"
-                    onChange={(e) => {
-                      const picked = e.target.files?.[0];
-                      e.target.value = '';
-                      handlePdfUpload(picked);
-                    }}
-                  />
-                </label>
-                <span className="text-[13.6px] font-medium text-slate-600">
-                  {genStatus ||
-                    (lesson
-                      ? 'Loaded saved PDF lesson'
-                      : 'Max 12 MB PDF - auto-saves to Supabase')}
-                </span>
-              </div>)}
-
               <ConceptVisuals
                 outcomeText={outcomeText}
                 onAllCorrect={() => onMarkMastered(true)}
               />
 
               {lesson?.sorter && (
-                <div className="space-y-2.5 rounded-xl border border-blue-200 border-b-4 bg-white p-4">
+                <div className="space-y-2.5 rounded-xl border border-indigo-200 border-b-4 bg-white p-4">
                   <p className="text-[13.6px] font-semibold uppercase tracking-wider text-indigo-700">
                     {lesson.sorter.title}
                   </p>
@@ -297,7 +328,7 @@ export default function OutcomeDrawer({
                         const active = pickedSorterItem === it.label;
                         const chipClass = active
                           ? 'rounded-full border border-indigo-600 bg-indigo-600 px-3 py-1 text-[13.6px] font-semibold text-white'
-                          : 'rounded-full border border-blue-200 bg-sky-50 px-3 py-1 text-[13.6px] font-semibold text-slate-800';
+                          : 'rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[13.6px] font-semibold text-slate-800';
                         return (
                           <button
                             key={it.label}
@@ -326,7 +357,7 @@ export default function OutcomeDrawer({
                           key={bucket}
                           type="button"
                           onClick={() => placeGeneratedSorter(bucket)}
-                          className="space-y-1.5 rounded-xl border border-blue-200 bg-sky-50/40 p-3 text-left hover:border-indigo-400"
+                          className="space-y-1.5 rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 text-left hover:border-indigo-400"
                         >
                           <span className="block text-[13.6px] font-semibold text-slate-700">
                             {heading}
@@ -352,7 +383,7 @@ export default function OutcomeDrawer({
                 </div>
               )}
 
-              <div className="rounded-xl border border-blue-200 border-b-4 bg-sky-50/50 p-4">
+              <div className="rounded-xl border border-indigo-200 border-b-4 bg-indigo-50/50 p-4">
                 <p className="text-[13.6px] font-semibold uppercase tracking-wider text-indigo-700">
                   {conceptSteps[safeStep].label}
                 </p>
@@ -360,17 +391,18 @@ export default function OutcomeDrawer({
                   {conceptSteps[safeStep].body}
                 </p>
               </div>
+
               <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => setStep((s) => Math.max(0, s - 1))}
                   disabled={safeStep === 0}
-                  className="rounded-full border border-blue-200 bg-white px-3.5 py-1.5 text-[13.6px] font-semibold text-slate-700 disabled:opacity-40"
+                  className="rounded-full border border-indigo-200 bg-white px-3.5 py-1.5 text-[13.6px] font-semibold text-slate-700 disabled:opacity-40"
                 >
-                  Previous
+                  Previous Card
                 </button>
                 <span className="text-[13.6px] font-semibold text-slate-500">
-                  Step {safeStep + 1} of {conceptSteps.length}
+                  Card {safeStep + 1} of {conceptSteps.length}
                 </span>
                 <button
                   type="button"
@@ -380,22 +412,82 @@ export default function OutcomeDrawer({
                   disabled={safeStep === conceptSteps.length - 1}
                   className="cme-btn-primary rounded-full px-3.5 py-1.5 text-[13.6px] font-semibold disabled:opacity-40"
                 >
-                  Next Step
+                  Next Card
                 </button>
               </div>
+            </div>
+          )}
+
+          {tab === 'mindmap' && (
+            <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
+              <div className="rounded-xl border-2 border-emerald-600 bg-white p-3.5 text-center shadow-xs">
+                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[13.6px] font-semibold uppercase tracking-wider text-emerald-800">
+                  Core Concept Map
+                </span>
+                <h4 className="mt-1.5 font-bold text-slate-900">
+                  {mindmap.centralIdea}
+                </h4>
+                <p className="mt-1 text-slate-600">{mindmap.overview}</p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {mindmap.branches.map((branch, idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-emerald-200 bg-white p-3.5 space-y-1.5 shadow-2xs"
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5 font-semibold text-emerald-800">
+                      <span className="rounded bg-emerald-50 px-2 py-0.5 border border-emerald-200">
+                        {branch.from}
+                      </span>
+                      <span>→</span>
+                      <span className="rounded bg-indigo-50 px-2 py-0.5 border border-indigo-200 text-indigo-800">
+                        {branch.to}
+                      </span>
+                    </div>
+                    <p className="text-slate-700">{branch.insight}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {tab === 'comic' && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {comicPanels.map((p, idx) => (
+                <div
+                  key={idx}
+                  className="flex flex-col justify-between rounded-xl border-2 border-slate-800 bg-amber-50/60 p-3.5 space-y-2 shadow-2xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[13.6px] font-bold text-white">
+                      PANEL {p.panel || idx + 1}
+                    </span>
+                    <span className="font-semibold text-indigo-700">
+                      {p.speaker}
+                    </span>
+                  </div>
+                  <p className="rounded-lg border border-amber-200 bg-white p-2.5 font-medium text-slate-900">
+                    &ldquo;{p.caption}&rdquo;
+                  </p>
+                  <p className="italic text-slate-500">
+                    Scene: {p.visualCue}
+                  </p>
+                </div>
+              ))}
             </div>
           )}
 
           {tab === 'check' && (
             <div className="space-y-3">
               {lesson && lesson.quickCheck.length > 0 && (
-                <div className="space-y-3 border-b border-blue-100 pb-3">
+                <div className="space-y-3 border-b border-indigo-100 pb-3">
                   {lesson.quickCheck.map((q, qIdx) => {
                     const chosen = quizPicked[qIdx];
                     return (
                       <div
                         key={q.prompt}
-                        className="space-y-2 rounded-xl border border-blue-200 bg-sky-50/40 p-3"
+                        className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/40 p-3"
                       >
                         <p className="text-[13.6px] font-medium text-slate-900">
                           {q.prompt}
@@ -408,7 +500,7 @@ export default function OutcomeDrawer({
                                 ? 'cme-mastered rounded-xl border border-b-4 p-2.5 text-left text-[13.6px] font-semibold'
                                 : active
                                   ? 'rounded-xl border border-rose-300 border-b-4 bg-rose-50 p-2.5 text-left text-[13.6px] font-semibold text-rose-800'
-                                  : 'rounded-xl border border-blue-200 border-b-4 bg-white p-2.5 text-left text-[13.6px] font-medium text-slate-800 hover:bg-sky-50';
+                                  : 'rounded-xl border border-indigo-200 border-b-4 bg-white p-2.5 text-left text-[13.6px] font-medium text-slate-800 hover:bg-indigo-50';
                             return (
                               <button
                                 key={opt}
@@ -450,7 +542,7 @@ export default function OutcomeDrawer({
                     ? 'cme-mastered w-full rounded-xl border border-b-4 p-3 text-left text-[13.6px] font-medium transition'
                     : picked
                       ? 'w-full rounded-xl border border-indigo-400 border-b-4 bg-indigo-50 p-3 text-left text-[13.6px] font-medium text-indigo-900 transition'
-                      : 'w-full rounded-xl border border-blue-200 border-b-4 bg-white p-3 text-left text-[13.6px] font-medium text-slate-800 hover:bg-sky-50 transition';
+                      : 'w-full rounded-xl border border-indigo-200 border-b-4 bg-white p-3 text-left text-[13.6px] font-medium text-slate-800 hover:bg-indigo-50 transition';
                 return (
                   <button
                     key={choice}
@@ -462,37 +554,6 @@ export default function OutcomeDrawer({
                   </button>
                 );
               })}
-            </div>
-          )}
-
-          {tab === 'notes' && (
-            <div className="space-y-2.5">
-              <textarea
-                rows={4}
-                value={note}
-                onChange={(e) => {
-                  setNote(e.target.value);
-                  setNoteStatus('Idle');
-                }}
-                placeholder="Write a short formula, memory cue, or common mistake to avoid..."
-                className="w-full rounded-xl border border-blue-200 bg-white p-3 text-[13.6px] text-slate-900 focus:border-indigo-600 focus:outline-none"
-              />
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[13.6px] font-semibold text-emerald-700">
-                  {noteStatus === 'Saved'
-                    ? 'Saved to Supabase'
-                    : noteStatus === 'Saving...'
-                      ? 'Saving...'
-                      : ''}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleSaveNote}
-                  className="cme-btn-primary rounded-full px-4 py-1.5 text-[13.6px] font-semibold"
-                >
-                  Save Note
-                </button>
-              </div>
             </div>
           )}
         </div>

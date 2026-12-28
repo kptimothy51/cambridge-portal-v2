@@ -17,6 +17,12 @@ export interface WorksheetQuestion {
 }
 
 interface TopicalWorksheetRunnerProps {
+  papers?: Array<{ id: string; label: string }>;
+  activePaperId?: string;
+  onSelectPaper?: (id: any) => void;
+  papers?: Array<{ id: string; label: string }>;
+  activePaperId?: string;
+  onSelectPaper?: (id: any) => void;
   isAdmin?: boolean;
   paperKey: string;
   paperLabel: string;
@@ -82,6 +88,12 @@ function buildSinglePageUrl(rawUrl: string, pageNum: number): string {
 }
 
 export default function TopicalWorksheetRunner({
+  papers = [],
+  activePaperId = '',
+  onSelectPaper,
+  papers = [],
+  activePaperId = '',
+  onSelectPaper,
   isAdmin = false,
   paperKey,
   paperLabel,
@@ -362,6 +374,50 @@ export default function TopicalWorksheetRunner({
           )}
         </div>
       </div>
+
+            {papers.length > 0 && onSelectPaper && (
+        <div className="flex flex-wrap gap-2 border-b border-sky-200 pb-3 print:hidden">
+          {papers.map((p) => {
+            const isActive = p.id === activePaperId;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => onSelectPaper(p.id)}
+                className={
+                  isActive
+                    ? 'rounded-lg border border-indigo-600 bg-indigo-600 px-3.5 py-1.5 font-semibold text-white transition'
+                    : 'rounded-lg border border-sky-200 bg-white px-3.5 py-1.5 font-medium text-slate-800 hover:bg-sky-50 transition'
+                }
+              >
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+            {papers.length > 0 && onSelectPaper && (
+        <div className="flex flex-wrap gap-2 border-b border-sky-200 pb-3 print:hidden">
+          {papers.map((p) => {
+            const isActive = p.id === activePaperId;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => onSelectPaper(p.id)}
+                className={
+                  isActive
+                    ? 'rounded-lg border border-indigo-600 bg-indigo-600 px-3.5 py-1.5 font-semibold text-white transition'
+                    : 'rounded-lg border border-sky-200 bg-white px-3.5 py-1.5 font-medium text-slate-800 hover:bg-sky-50 transition'
+                }
+              >
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-200 bg-sky-50/60 p-3 print:hidden">
         {isAdmin && (<label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-[13.6px] font-semibold text-white hover:bg-indigo-700">
