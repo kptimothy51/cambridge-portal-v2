@@ -1,61 +1,99 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
-const MAX_PDF_BYTES = 25 * 1024 * 1024;
+const MAX_PDF_BYTES = 50 * 1024 * 1024;
+
+function isSafeStorageName(name: string): boolean {
+  return Boolean(name) && !name.includes('..') && !name.includes('/') && !name.includes('\\');
+}
 
 export async function POST(req: NextRequest) {
   try {
-    const form = await req.formData();
-    const qpFile = form.get('qpFile');
-    const msFile = form.get('msFile');
-    const paperKey = String(form.get('paperKey') || '').trim();
-    const subtopic = String(form.get('subtopic') || 'ALL').trim() || 'ALL';
-    const title = String(form.get('title') || '').trim();
-
-    if (!(qpFile instanceof File)) {
-      return NextResponse.json({ error: 'Question Paper PDF is required.' }, { status: 400 });
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!supabaseUrl || !serviceKey) {
+      return NextResponse.json(
+        { error: 'Supabase environment variables are missing.' },
+        { status: 500 }
+      );
     }
-    if (qpFile.size > MAX_PDF_BYTES) {
-      return NextResponse.json({ error: 'Question Paper PDF must be 25 MB or smaller.' }, { status: 400 });
-    }
-    if (msFile instanceof File && msFile.size > MAX_PDF_BYTES) {
-      return NextResponse.json({ error: 'Mark Scheme PDF must be 25 MB or smaller.' }, { status: 400 });
-    }
-    if (!paperKey) {
-      return NextResponse.json({ error: 'paperKey is required.' }, { status: 400 });
-    }
-
-    const supabase = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!
-    );
-    await supabase.storage.createBucket('worksheets', { public: false }).catch(() => null);
-
+    const supabase = createClient(supabaseUrl, serviceKey);
     const stamp = Date.now();
-    const safeKey = paperKey.replace(/[^a-zA-Z0-9_-]/g, '_');
-    const qpStorageName = `${safeKey}-qp-${stamp}.pdf`;
-    const qpBuffer = Buffer.from(await qpFile.arrayBuffer());
 
-    const { error: qpErr } = await supabase.storage
-      .from('worksheets')
-      .upload(qpStorageName, qpBuffer, { contentType: 'application/pdf', upsert: true });
+    let paperKey = '';
+    let subtopic = 'ALL';
+    let title = '';
+    let qpFileName = '';
+    let qpStorageName = '';
+    let msFileName: string | null = null;
+    let msStorageName: string | null = null;
 
-    if (qpErr) {
-      return NextResponse.json({ error: 'Failed to upload Question Paper: ' + qpErr.message }, { status: 500 });
-    }
+    const ct = req.headers.get('content-type') || '';
+    if (ct.includes('application/json')) {
+      const body = await req.json();
+      paperKey = String(body?.paperKey || '').trim();
+      subtopic = String(body?.subtopic || 'ALL').trim() || 'ALL';
+      title = String(body?.title || '').trim();
+      qpFileName = String(body?.qpFileName || '').trim();
+      qpStorageName = String(body?.qpStorageName || '').trim();
+      msFileName = body?.msFileName ? String(body.msFileName).trim() : null;
+      msStorageName = body?.msStorageName ? String(body.msStorageName).trim() : null;
 
-    let msStorageName = '';
-    let msFileName = '';
-    if (msFile instanceof File && msFile.size > 0) {
-      msStorageName = `${safeKey}-ms-${stamp}.pdf`;
-      msFileName = msFile.name;
-      const msBuffer = Buffer.from(await msFile.arrayBuffer());
-      const { error: msErr } = await supabase.storage
+      if (!paperKey) {
+        return NextResponse.json({ error: 'paperKey is required.' }, { status: 400 });
+      }
+      if (!qpFileName || !isSafeStorageName(qpStorageName)) {
+        return NextResponse.json({ error: 'Valid Question Paper upload is required.' }, { status: 400 });
+      }
+      if (msStorageName && !isSafeStorageName(msStorageName)) {
+        return NextResponse.json({ error: 'Invalid Mark Scheme storage name.' }, { status: 400 });
+      }
+    } else {
+      const form = await req.formData();
+      const qpFile = form.get('qp');
+      const msFile = form.get('ms');
+      paperKey = String(form.get('paperKey') || '').trim();
+      subtopic = String(form.get('subtopic') || 'ALL').trim() || 'ALL';
+      title = String(form.get('title') || '').trim();
+
+      if (!(qpFile instanceof File)) {
+        return NextResponse.json({ error: 'Question Paper PDF is required.' }, { status: 400 });
+      }
+      if (qpFile.size > MAX_PDF_BYTES) {
+        return NextResponse.json({ error: 'Question Paper PDF must be 50 MB or smaller.' }, { status: 400 });
+      }
+      if (msFile instanceof File && msFile.size > MAX_PDF_BYTES) {
+        return NextResponse.json({ error: 'Mark Scheme PDF must be 50 MB or smaller.' }, { status: 400 });
+      }
+      if (!paperKey) {
+        return NextResponse.json({ error: 'paperKey is required.' }, { status: 400 });
+      }
+
+      await supabase.storage
+        .createBucket('worksheets', { public: false, fileSizeLimit: MAX_PDF_BYTES })
+        .catch(() => null);
+
+      const safeKey = paperKey.replace(/[^a-zA-Z0-9_-]/g, '_');
+      qpFileName = qpFile.name;
+      qpStorageName = `qp-${safeKey}-${stamp}.pdf`;
+      const qpBuffer = Buffer.from(await qpFile.arrayBuffer());
+      const { error: qpErr } = await supabase.storage
         .from('worksheets')
-        .upload(msStorageName, msBuffer, { contentType: 'application/pdf', upsert: true });
+        .upload(qpStorageName, qpBuffer, { contentType: 'application/pdf', upsert: true });
+      if (qpErr) {
+        return NextResponse.json({ error: 'Failed to upload Question Paper: ' + qpErr.message }, { status: 500 });
+      }
 
-      if (msErr) {
-        return NextResponse.json({ error: 'Failed to upload Mark Scheme: ' + msErr.message }, { status: 500 });
+      if (msFile instanceof File && msFile.size > 0) {
+        msFileName = msFile.name;
+        msStorageName = `ms-${safeKey}-${stamp}.pdf`;
+        const msBuffer = Buffer.from(await msFile.arrayBuffer());
+        const { error: msErr } = await supabase.storage
+          .from('worksheets')
+          .upload(msStorageName, msBuffer, { contentType: 'application/pdf', upsert: true });
+        if (msErr) {
+          return NextResponse.json({ error: 'Failed to upload Mark Scheme: ' + msErr.message }, { status: 500 });
+        }
       }
     }
 
@@ -73,21 +111,21 @@ export async function POST(req: NextRequest) {
     const newEntry = {
       id: `${paperKey}:raw-${stamp}`,
       subtopic,
-      title: title || qpFile.name.replace(/\.pdf$/i, ''),
-      qpFileName: qpFile.name,
+      title: title || qpFileName.replace(/\.pdf$/i, ''),
+      qpFileName,
       qpStorageName,
       msFileName,
       msStorageName,
-      createdAt: new Date().toISOString(),
+      uploadedAt: new Date().toISOString(),
     };
 
-    const nextItems = [newEntry, ...existingList];
+    const nextItems = [...existingList, newEntry];
 
     const { error: saveErr } = await supabase.from('portal_state').upsert(
       {
         scope_key: paperKey,
         paper_tab: 'raw_pdfs',
-        payload: { items: nextItems },
+        payload: { items: nextItems, updated_at: new Date().toISOString() },
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'scope_key,paper_tab' }

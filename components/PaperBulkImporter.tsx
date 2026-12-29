@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { uploadFileDirectToSupabase } from '@/lib/direct-upload';
 
 export interface PaperQuestion {
   id: string;
@@ -109,33 +110,46 @@ export default function PaperBulkImporter({
       (selectedSubtopic && selectedSubtopic !== 'ALL' ? selectedSubtopic : 'ALL');
 
     setStatus('Uploading PDF & Mark Scheme...');
-    const form = new FormData();
-    form.append('qpFile', qpFile);
-    if (msFile) form.append('msFile', msFile);
-    form.append('paperKey', paperKey);
-    form.append('subtopic', chosenSub);
-    form.append('title', docTitle.trim() || qpFile.name.replace(/\.pdf$/i, ''));
-
     try {
-      const res = await fetch('/api/worksheets/raw-upload', {
-        method: 'POST',
-        body: form,
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setStatus(data?.error || 'Upload failed');
-        return;
+        setStatus('Uploading Question Paper...');
+        const qpUploaded = await uploadFileDirectToSupabase(qpFile, 'qp');
+        let msUploaded: { storageName: string; fileName: string } | null = null;
+        if (msFile) {
+          setStatus('Uploading Mark Scheme...');
+          msUploaded = await uploadFileDirectToSupabase(msFile, 'ms');
+        }
+        setStatus('Saving to Paper Bank...');
+        const res = await fetch('/api/worksheets/raw-upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            paperKey,
+            subtopic: chosenSub,
+            title: docTitle.trim() || qpFile.name.replace(/\.pdf$/i, ''),
+            qpFileName: qpUploaded.fileName,
+            qpStorageName: qpUploaded.storageName,
+            msFileName: msUploaded?.fileName || null,
+            msStorageName: msUploaded?.storageName || null,
+          }),
+        });
+        const text = await res.text();
+        let data: { items?: unknown[]; error?: string } = {};
+        try { data = JSON.parse(text); } catch {}
+        if (!res.ok) {
+          setStatus(data?.error || `Upload failed (${res.status})`);
+          return;
+        }
+        if (Array.isArray(data.items)) {
+          setRawItems(data.items as Parameters<typeof setRawItems>[0]);
+        }
+        setDocTitle('');
+        setQpFile(null);
+        setMsFile(null);
+        setStatus('Saved to Paper Bank');
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Upload failed';
+        setStatus(msg);
       }
-      if (Array.isArray(data.items)) {
-        setRawItems(data.items);
-      }
-      setDocTitle('');
-      setQpFile(null);
-      setMsFile(null);
-      setStatus('Saved to Paper Bank');
-    } catch {
-      setStatus('Network error uploading PDFs');
-    }
   }
 
   function handleDeleteRawItem(id: string) {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { uploadFileDirectToSupabase } from '@/lib/direct-upload';
 import ConceptVisuals from '@/components/ConceptVisuals';
 
 type DrawerTab = 'check' | 'mindmap' | 'notes' | 'comic';
@@ -118,17 +119,21 @@ export default function OutcomeDrawer({
   function handlePdfNotesUpload(file: File | undefined) {
     if (!file) return;
     setGenStatus('Generating Quick Check, Mindmap & Interactive Notes from PDF...');
-    const form = new FormData();
-    form.append('file', file);
-    form.append('scopeKey', scopeKey);
-    form.append('outcomeId', outcomeId);
-    form.append('outcomeText', outcomeText);
-    form.append('save', 'true');
-
-    fetch('/api/notes/generate', {
-      method: 'POST',
-      body: form,
-    })
+    uploadFileDirectToSupabase(file, 'notetmp')
+      .then((uploaded) =>
+        fetch('/api/notes/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            storageName: uploaded.storageName,
+            fileName: uploaded.fileName,
+            scopeKey,
+            outcomeId,
+            outcomeText,
+            save: true,
+          }),
+        })
+      )
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) {
@@ -157,16 +162,20 @@ export default function OutcomeDrawer({
   function handleComicUpload(file: File | undefined) {
     if (!file) return;
     setComicStatus('Uploading Comic Card...');
-    const form = new FormData();
-    form.append('comicFile', file);
-    form.append('scopeKey', scopeKey);
-    form.append('outcomeId', outcomeId);
-    form.append('title', subtopic + ' — Concept Comic');
-
-    fetch('/api/notes/comic-upload', {
-      method: 'POST',
-      body: form,
-    })
+    uploadFileDirectToSupabase(file, 'comic')
+      .then((uploaded) =>
+        fetch('/api/notes/comic-upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            storageName: uploaded.storageName,
+            fileName: uploaded.fileName,
+            scopeKey,
+            outcomeId,
+            title: subtopic + ' — Concept Comic',
+          }),
+        })
+      )
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) {

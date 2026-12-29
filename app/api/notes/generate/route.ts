@@ -1,3 +1,4 @@
+import { createClient } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 
@@ -113,48 +114,76 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  let form: FormData;
-  try {
-    form = await req.formData();
-  } catch {
-    return NextResponse.json(
-      { error: 'Expected multipart form data with a PDF file' },
-      { status: 400 }
-    );
-  }
+  let scopeKey = '';
+  let outcomeId = '';
+  let outcomeText = '';
+  let shouldSave = false;
+  let pdfBase64 = '';
 
-  const file = form.get('file');
-  const scopeKey = String(form.get('scopeKey') || '').trim();
-  const outcomeId = String(form.get('outcomeId') || '').trim();
-  const outcomeText = String(form.get('outcomeText') || '').trim();
-  const shouldSave = String(form.get('save') || 'false') === 'true';
+  const ct = req.headers.get('content-type') || '';
+  if (ct.includes('application/json')) {
+    const body = await req.json().catch(() => null);
+    const storageName = String(body?.storageName || '').trim();
+    scopeKey = String(body?.scopeKey || '').trim();
+    outcomeId = String(body?.outcomeId || '').trim();
+    outcomeText = String(body?.outcomeText || '').trim();
+    shouldSave = Boolean(body?.save);
 
-  if (!(file instanceof File)) {
-    return NextResponse.json({ error: 'PDF file is required' }, { status: 400 });
-  }
-  if (
-    file.type !== 'application/pdf' &&
-    !file.name.toLowerCase().endsWith('.pdf')
-  ) {
-    return NextResponse.json(
-      { error: 'Only PDF files are supported' },
-      { status: 400 }
-    );
-  }
-  if (file.size > MAX_PDF_BYTES) {
-    return NextResponse.json(
-      { error: 'PDF must be 12 MB or smaller' },
-      { status: 400 }
-    );
-  }
-  if (!scopeKey || !outcomeId) {
-    return NextResponse.json(
-      { error: 'scopeKey and outcomeId are required' },
-      { status: 400 }
-    );
-  }
+    if (!storageName || storageName.includes('..') || storageName.includes('/') || storageName.includes('\\')) {
+      return NextResponse.json({ error: 'Valid storageName is required' }, { status: 400 });
+    }
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!supabaseUrl || !serviceKey) {
+      return NextResponse.json({ error: 'Supabase environment variables are missing' }, { status: 500 });
+    }
+    const supabase = createClient(supabaseUrl, serviceKey);
+    const { data: blob, error: dlErr } = await supabase.storage
+      .from('worksheets')
+      .download(storageName);
+    if (dlErr || !blob) {
+      return NextResponse.json({ error: 'Failed to read uploaded PDF: ' + (dlErr?.message || 'not found') }, { status: 500 });
+    }
+    const buf = Buffer.from(await blob.arrayBuffer());
+    await supabase.storage.from('worksheets').remove([storageName]).catch(() => null);
+    pdfBase64 = buf.toString('base64');
+  } else {
+    let form: FormData;
+    try {
+      form = await req.formData();
+    } catch {
+      return NextResponse.json(
+        { error: 'Expected multipart form data or JSON storageName' },
+        { status: 400 }
+      );
+    }
 
-  const pdfBase64 = Buffer.from(await file.arrayBuffer()).toString('base64');
+    const file = form.get('file');
+    scopeKey = String(form.get('scopeKey') || '').trim();
+    outcomeId = String(form.get('outcomeId') || '').trim();
+    outcomeText = String(form.get('outcomeText') || '').trim();
+    shouldSave = String(form.get('save') || 'false') === 'true';
+
+    if (!(file instanceof File)) {
+      return NextResponse.json({ error: 'PDF file is required' }, { status: 400 });
+    }
+    if (
+      file.type !== 'application/pdf' &&
+      !file.name.toLowerCase().endsWith('.pdf')
+    ) {
+      return NextResponse.json(
+        { error: 'Only PDF files are supported' },
+        { status: 400 }
+      );
+    }
+    if (file.size > MAX_PDF_BYTES) {
+      return NextResponse.json(
+        { error: 'PDF file is too large for direct form upload; use signed upload.' },
+        { status: 400 }
+      );
+    }
+    pdfBase64 = Buffer.from(await file.arrayBuffer()).toString('base64');
+  }
   const prompt = [
     'Use ONLY the attached PDF notes to build a web-native interactive lesson for this Cambridge learning outcome:',
     outcomeText || outcomeId,
