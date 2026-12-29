@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { uploadFileDirectToSupabase } from '@/lib/direct-upload';
 import ConceptVisuals from '@/components/ConceptVisuals';
 
@@ -60,6 +60,8 @@ export default function OutcomeDrawer({
   isMastered,
   onMarkMastered,
 }: OutcomeDrawerProps) {
+  const notesFileRef = useRef<HTMLInputElement>(null);
+  const comicFileRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<DrawerTab>('check');
   const [step, setStep] = useState<number>(0);
@@ -332,39 +334,59 @@ export default function OutcomeDrawer({
           {isAdmin && (
             <div className="grid grid-cols-1 gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 sm:grid-cols-2">
               <div className="space-y-1">
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-3.5 py-1.5 text-[13.6px] font-semibold text-white hover:bg-indigo-700">
-                  <span>1. Upload PDF Notes (AI Mindmap, Notes &amp; Quiz)</span>
-                  <input
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    className="hidden"
-                    onChange={(e) => {
-                      const picked = e.target.files?.[0];
-                      e.target.value = '';
-                      handlePdfNotesUpload(picked);
-                    }}
-                  />
-                </label>
+                <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  notesFileRef.current?.click();
+                }}
+                className="relative z-10 inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-3.5 py-1.5 text-[13.6px] font-semibold text-white hover:bg-indigo-700"
+              >
+                <span>1. Upload PDF Notes (AI Mindmap, Notes &amp; Quiz)</span>
+              </button>
+              <input
+                ref={notesFileRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                className="sr-only"
+                tabIndex={-1}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => {
+                  const picked = e.target.files?.[0];
+                  if (picked) handlePdfNotesUpload(picked);
+                  e.currentTarget.value = '';
+                }}
+              />
                 <p className="text-[13.6px] text-slate-600">
-                  {genStatus || (lesson ? 'Interactive notes & mindmap active' : 'PDF up to 12 MB')}
+                  {genStatus || (lesson ? 'Interactive notes & mindmap active' : 'PDF up to 50 MB')}
                 </p>
               </div>
 
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-amber-600 px-3.5 py-1.5 text-[13.6px] font-semibold text-white hover:bg-amber-700">
-                    <span>2. Upload Comic Card (PDF / Image)</span>
-                    <input
-                      type="file"
-                      accept="application/pdf,image/png,image/jpeg,image/webp,.pdf,.png,.jpg,.jpeg,.webp"
-                      className="hidden"
-                      onChange={(e) => {
-                        const picked = e.target.files?.[0];
-                        e.target.value = '';
-                        handleComicUpload(picked);
-                      }}
-                    />
-                  </label>
+                  <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  comicFileRef.current?.click();
+                }}
+                className="relative z-10 inline-flex cursor-pointer items-center gap-2 rounded-full bg-amber-600 px-3.5 py-1.5 text-[13.6px] font-semibold text-white hover:bg-amber-700"
+              >
+                <span>2. Upload Comic Card (PDF / Image)</span>
+              </button>
+              <input
+                ref={comicFileRef}
+                type="file"
+                accept="application/pdf,image/png,image/jpeg,image/webp,.pdf,.png,.jpg,.jpeg,.webp"
+                className="sr-only"
+                tabIndex={-1}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => {
+                  const picked = e.target.files?.[0];
+                  if (picked) handleComicUpload(picked);
+                  e.currentTarget.value = '';
+                }}
+              />
                   {comic && (
                     <button
                       type="button"
