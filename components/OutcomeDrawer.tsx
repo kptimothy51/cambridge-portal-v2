@@ -62,6 +62,73 @@ export default function OutcomeDrawer({
 }: OutcomeDrawerProps) {
   const notesFileRef = useRef<HTMLInputElement>(null);
   const comicFileRef = useRef<HTMLInputElement>(null);
+  const htmlFileRef = useRef<HTMLInputElement>(null);
+  const [htmlLesson, setHtmlLesson] = useState<{ title: string; storageName: string; uploadedAt: string } | null>(null);
+  const [htmlStatus, setHtmlStatus] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    fetch(
+      '/api/portal/state?scope_key=' +
+        encodeURIComponent(scopeKey) +
+        '&paper_tab=outcome_html'
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { payload?: Record<string, { title: string; storageName: string; uploadedAt: string } | null> } | null) => {
+        if (!active) return;
+        const found = data?.payload?.[outcomeId];
+        setHtmlLesson(found && found.storageName ? found : null);
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, [scopeKey, outcomeId]);
+
+  function handleHtmlUpload(file: File | undefined) {
+    if (!file) return;
+    if (!/\.(html|htm)$/i.test(file.name)) {
+      setHtmlStatus('Please choose a .html or .htm file.');
+      return;
+    }
+    setHtmlStatus('Uploading HTML Lesson (' + (file.size / 1048576).toFixed(1) + ' MB)...');
+    uploadFileDirectToSupabase(file, 'html')
+      .then((uploaded) => {
+        setHtmlStatus('Saving interactive HTML lesson...');
+        return fetch('/api/notes/html-upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            storageName: uploaded.storageName,
+            fileName: uploaded.fileName,
+            scopeKey,
+            outcomeId,
+            title: file.name.replace(/\.(html|htm)$/i, ''),
+          }),
+        });
+      })
+      .then(async (res) => {
+        const text = await res.text();
+        let data: { error?: string; htmlLesson?: { title: string; storageName: string; uploadedAt: string } } = {};
+        try { data = JSON.parse(text); } catch {}
+        if (!res.ok) {
+          throw new Error(data?.error || ('HTML upload failed (' + res.status + ')'));
+        }
+        return data;
+      })
+      .then((data) => {
+        if (data.htmlLesson) {
+          setHtmlLesson(data.htmlLesson);
+          setTab('notes');
+          setHtmlStatus('Embedded HTML lesson saved');
+        } else {
+          setHtmlStatus('HTML lesson uploaded');
+        }
+      })
+      .catch((err: unknown) => {
+        setHtmlStatus(err instanceof Error ? err.message : 'HTML upload failed');
+      });
+  }
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<DrawerTab>('check');
   const [step, setStep] = useState<number>(0);
@@ -120,10 +187,11 @@ export default function OutcomeDrawer({
 
   function handlePdfNotesUpload(file: File | undefined) {
     if (!file) return;
-    setGenStatus('Generating Quick Check, Mindmap & Interactive Notes from PDF...');
+    setGenStatus('Uploading PDF (' + (file.size / 1048576).toFixed(1) + ' MB)...');
     uploadFileDirectToSupabase(file, 'notetmp')
-      .then((uploaded) =>
-        fetch('/api/notes/generate', {
+      .then((uploaded) => {
+        setGenStatus('Generating AI Notes, Mindmap & Quiz...');
+        return fetch('/api/notes/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -134,12 +202,14 @@ export default function OutcomeDrawer({
             outcomeText,
             save: true,
           }),
-        })
-      )
+        });
+      })
       .then(async (res) => {
-        const data = await res.json();
+        const text = await res.text();
+        let data: { error?: string; lesson?: GeneratedLesson } = {};
+        try { data = JSON.parse(text); } catch {}
         if (!res.ok) {
-          throw new Error(data?.error || 'Failed to generate lesson');
+          throw new Error(data?.error || ('Generate failed (' + res.status + ')' + (text ? ': ' + text.slice(0, 140) : ' - server timed out')));
         }
         return data as { lesson?: GeneratedLesson };
       })
@@ -163,7 +233,7 @@ export default function OutcomeDrawer({
 
   function handleComicUpload(file: File | undefined) {
     if (!file) return;
-    setComicStatus('Uploading Comic Card...');
+    setComicStatus('Uploading Comic Card (' + (file.size / 1048576).toFixed(1) + ' MB)...');
     uploadFileDirectToSupabase(file, 'comic')
       .then((uploaded) =>
         fetch('/api/notes/comic-upload', {
@@ -179,9 +249,11 @@ export default function OutcomeDrawer({
         })
       )
       .then(async (res) => {
-        const data = await res.json();
+        const text = await res.text();
+        let data: { error?: string; comic?: UploadedComic } = {};
+        try { data = JSON.parse(text); } catch {}
         if (!res.ok) {
-          throw new Error(data?.error || 'Comic upload failed');
+          throw new Error(data?.error || ('Comic upload failed (' + res.status + ')' + (text ? ': ' + text.slice(0, 140) : '')));
         }
         return data as { comic?: UploadedComic };
       })
@@ -387,6 +459,32 @@ export default function OutcomeDrawer({
                   e.currentTarget.value = '';
                 }}
               />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  htmlFileRef.current?.click();
+                }}
+                className="relative z-10 inline-flex cursor-pointer items-center gap-2 rounded-full bg-emerald-600 px-3.5 py-1.5 text-[13.6px] font-semibold text-white hover:bg-emerald-700"
+              >
+                <span>3. Upload HTML Lesson</span>
+              </button>
+              <input
+                ref={htmlFileRef}
+                type="file"
+                accept=".html,.htm,text/html"
+                className="sr-only"
+                tabIndex={-1}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => {
+                  const picked = e.target.files?.[0];
+                  if (picked) handleHtmlUpload(picked);
+                  e.currentTarget.value = '';
+                }}
+              />
+              {htmlStatus && (
+                <p className="w-full text-[13px] font-medium text-emerald-700">{htmlStatus}</p>
+              )}
                   {comic && (
                     <button
                       type="button"
@@ -544,7 +642,30 @@ export default function OutcomeDrawer({
           )}
 
           {tab === 'notes' && (
-            <div className="space-y-3">
+              <div className="space-y-3">
+                {htmlLesson && (
+                  <div className="overflow-hidden rounded-xl border border-emerald-200 bg-white">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 bg-emerald-50/70 px-3.5 py-2">
+                      <span className="text-[13.6px] font-semibold text-emerald-950">
+                        Interactive Lesson: {htmlLesson.title}
+                      </span>
+                      <a
+                        href={'/api/notes/html-view?file=' + encodeURIComponent(htmlLesson.storageName)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-full bg-emerald-600 px-3 py-1 text-[12.5px] font-semibold text-white hover:bg-emerald-700"
+                      >
+                        Open full screen
+                      </a>
+                    </div>
+                    <iframe
+                      src={'/api/notes/html-view?file=' + encodeURIComponent(htmlLesson.storageName)}
+                      title={htmlLesson.title}
+                      sandbox="allow-scripts allow-forms allow-popups"
+                      className="h-[720px] w-full border-0 bg-white"
+                    />
+                  </div>
+                )}
               <ConceptVisuals
                 outcomeText={outcomeText}
                 onAllCorrect={() => onMarkMastered(true)}

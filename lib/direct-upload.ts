@@ -17,9 +17,7 @@ export async function uploadFileDirectToSupabase(
 
   const contentType =
     file.type ||
-    (file.name.toLowerCase().endsWith('.pdf')
-      ? 'application/pdf'
-      : 'application/octet-stream');
+    (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : /\.html?$/i.test(file.name) ? 'text/html' : 'application/octet-stream');
 
   const signRes = await fetch('/api/storage/signed-upload', {
     method: 'POST',

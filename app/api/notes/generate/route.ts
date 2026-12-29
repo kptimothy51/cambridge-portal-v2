@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 
 const MAX_PDF_BYTES = 12 * 1024 * 1024;
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
 export interface GeneratedLesson {
   steps: Array<{ label: string; body: string }>;
@@ -105,6 +105,8 @@ const RESPONSE_SCHEMA = {
   required: ['steps', 'mindmap', 'quickCheck'],
 };
 
+export const maxDuration = 60;
+
 export async function POST(req: NextRequest) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -194,7 +196,7 @@ export async function POST(req: NextRequest) {
   ].join('\n');
 
   const candidateModels = Array.from(
-    new Set([GEMINI_MODEL, 'gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'])
+    new Set([GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.5-flash-lite'])
   );
 
   let geminiJson: any = null;

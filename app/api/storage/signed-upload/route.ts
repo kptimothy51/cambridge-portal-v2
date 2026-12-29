@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
-const ALLOWED_EXT = new Set(['pdf', 'png', 'jpg', 'jpeg', 'webp']);
+const ALLOWED_EXT = new Set(['pdf', 'png', 'jpg', 'jpeg', 'webp', 'html', 'htm']);
 
 export async function POST(req: NextRequest) {
   try {
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     const ext = extMatch ? extMatch[1] : '';
     if (!ALLOWED_EXT.has(ext)) {
       return NextResponse.json(
-        { error: 'Supported formats: PDF, PNG, JPG, JPEG, or WebP.' },
+        { error: 'Supported formats: PDF, PNG, JPG, JPEG, WebP, or HTML.' },
         { status: 400 }
       );
     }

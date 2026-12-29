@@ -473,53 +473,59 @@ export default function PortalPage() {
             Home
           </a>
         </div>
-        <div className={'grid grid-cols-2 gap-2 ' + (isAdmin ? 'sm:grid-cols-5' : isParent ? 'sm:grid-cols-2' : 'sm:grid-cols-4')}>
-          <button
-            type="button"
-            onClick={() => setActiveSection('heatmap')}
-            className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'heatmap' ? 'border-emerald-600 bg-emerald-50 text-emerald-900' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
-          >
-            <div className="text-[13.6px] font-semibold uppercase tracking-wide">Heatmap</div>
-            <div className="mt-0.5 text-[13.6px] opacity-80">{isParent ? 'Read-only report' : 'Mastery & tier'}</div>
-          </button>
-          {!isParent && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          {[
+            {
+              key: 'heatmap' as const,
+              label: 'Heatmap',
+              active: 'border-emerald-500 bg-emerald-50 text-emerald-800 shadow-sm',
+              idle: 'border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50/70',
+            },
+            {
+              key: 'outcomes' as const,
+              label: '01 · Outcomes',
+              active: 'border-indigo-500 bg-indigo-50 text-indigo-800 shadow-sm',
+              idle: 'border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50/70',
+            },
+            ...(!isParent
+              ? [
+                  {
+                    key: 'questions' as const,
+                    label: '02 · Paper Bank',
+                    active: 'border-amber-500 bg-amber-50 text-amber-800 shadow-sm',
+                    idle: 'border-amber-200 bg-white text-amber-700 hover:bg-amber-50/70',
+                  },
+                  {
+                    key: 'worksheets' as const,
+                    label: '03 · Worksheets',
+                    active: 'border-sky-500 bg-sky-50 text-sky-800 shadow-sm',
+                    idle: 'border-sky-200 bg-white text-sky-700 hover:bg-sky-50/70',
+                  },
+                ]
+              : []),
+            ...(isAdmin
+              ? [
+                  {
+                    key: 'all' as const,
+                    label: 'Show All',
+                    active: 'border-slate-500 bg-slate-100 text-slate-900 shadow-sm',
+                    idle: 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+                  },
+                ]
+              : []),
+          ].map((item) => (
             <button
+              key={item.key}
               type="button"
-              onClick={() => setActiveSection('outcomes')}
-              className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'outcomes' ? 'border-indigo-600 bg-indigo-50 text-indigo-900' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
+              onClick={() => setActiveSection(item.key)}
+              className={
+                'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[13.6px] font-semibold transition ' +
+                (activeSection === item.key ? item.active : item.idle)
+              }
             >
-              <div className="text-[13.6px] font-semibold uppercase tracking-wide">01 · Outcomes</div>
-              <div className="mt-0.5 text-[13.6px] opacity-80">Concepts &amp; LOs</div>
+              {item.label}
             </button>
-          )}
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setActiveSection('questions')}
-              className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'questions' ? 'border-amber-600 bg-amber-50 text-amber-950' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
-            >
-              <div className="text-[13.6px] font-semibold uppercase tracking-wide">02 · Paper Bank</div>
-              <div className="mt-0.5 text-[13.6px] opacity-80">Papers &amp; MS</div>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setActiveSection('worksheets')}
-            className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'worksheets' ? 'border-sky-600 bg-sky-50 text-sky-900' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
-          >
-            <div className="text-[13.6px] font-semibold uppercase tracking-wide">03 · Worksheets</div>
-            <div className="mt-0.5 text-[13.6px] opacity-80">{isParent ? 'Session report' : 'PDF runner'}</div>
-          </button>
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => setActiveSection('all')}
-              className={'rounded-xl border p-3 text-left transition ' + (activeSection === 'all' ? 'border-[#4f46e5] bg-[#eff6ff] text-[#4f46e5]' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50')}
-            >
-              <div className="text-[13.6px] font-semibold uppercase tracking-wide">Show All</div>
-              <div className="mt-0.5 text-[13.6px] opacity-80">Stacked view</div>
-            </button>
-          )}
+          ))}
         </div>
 
         {/* PORTAL_SECTION_PREVIEW */}

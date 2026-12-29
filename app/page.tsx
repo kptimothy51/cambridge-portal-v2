@@ -1,3 +1,4 @@
+import { BILLING_PLANS } from '@/lib/billing-plans';
 import Link from 'next/link';
 import LandingShowcase from '@/components/LandingShowcase';
 import TutorRequestButton from '@/components/TutorRequestButton';
@@ -140,7 +141,73 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="relative overflow-hidden rounded-3xl bg-slate-900 px-6 py-12 text-center text-white">
+        <section id="pricing" className="scroll-mt-24 space-y-6">
+        <div className="space-y-2 text-center">
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-indigo-700">
+            Simple Revision Passes
+          </p>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Start with a 60-minute free trial, then top up as needed
+          </h2>
+          <p className="mx-auto max-w-2xl text-[13.6px] text-slate-600">
+            Every pass unlocks all 10 Cambridge syllabuses, interactive notes, Paper Bank packs, guided worksheets, and Parent CC milestone alerts.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {BILLING_PLANS.map((plan) => {
+            const featured = plan.code === 'pass_7d';
+            return (
+              <div
+                key={plan.code}
+                className={
+                  'flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-sm ' +
+                  (featured
+                    ? 'border-indigo-500 ring-1 ring-indigo-200'
+                    : 'border-slate-200')
+                }
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-[15.5px] font-bold text-slate-900">
+                      {plan.label}
+                    </h3>
+                    {featured && (
+                      <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11.5px] font-semibold text-indigo-700">
+                        Popular
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-3 flex items-baseline gap-1.5">
+                    <span className="text-3xl font-extrabold text-slate-900">
+                      {plan.amountLabel}
+                    </span>
+                    <span className="text-[13.6px] text-slate-500">
+                      / {plan.durationLabel}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-[13.6px] text-slate-600">
+                    {plan.note}
+                  </p>
+                </div>
+                <a
+                  href="/login?role=learner"
+                  className={
+                    'mt-5 inline-flex w-full items-center justify-center rounded-lg px-4 py-2 text-[13.6px] font-semibold transition ' +
+                    (featured
+                      ? 'bg-indigo-600 text-white hover:bg-indigo-700'
+                      : 'border border-slate-300 bg-white text-slate-900 hover:bg-slate-50')
+                  }
+                >
+                  Choose {plan.label}
+                </a>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="relative overflow-hidden rounded-3xl bg-slate-900 px-6 py-12 text-center text-white">
           <img
             src="/images/alevelclass.webp"
             alt=""

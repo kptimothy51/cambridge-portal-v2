@@ -252,13 +252,6 @@ export default function TrialTimerBanner() {
             >
               {showParentBox ? 'Hide Parent CC' : 'Parent CC'}
             </button>
-            <button
-              type="button"
-              onClick={() => setShowParentBox((prev) => !prev)}
-              className="rounded-md border border-red-300 bg-white px-2.5 py-1 text-[13.6px] font-medium text-red-700 transition hover:bg-red-100"
-            >
-              {showParentBox ? 'Hide Parent CC' : 'Parent CC'}
-            </button>
             <TutorRequestButton variant="topbar" />
           <Link
             href="/login"
