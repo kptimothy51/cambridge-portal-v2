@@ -60,7 +60,7 @@ export default function LoginPage() {
           return;
         }
         if (data.session) {
-          router.push(getNextPortalPath());
+          router.push((() => { const next = getNextPortalPath(); return next.includes('role=admin') || next.includes('role=parent') ? next : next + (next.includes('?') ? '&' : '?') + 'onboarding=1'; })());
           return;
         }
         setMessage('Account created. Check your email to confirm, then sign in.');
@@ -76,7 +76,7 @@ export default function LoginPage() {
         setError(signInError.message);
         return;
       }
-      router.push(getNextPortalPath());
+      router.push((() => { const next = getNextPortalPath(); return next.includes('role=admin') || next.includes('role=parent') ? next : next + (next.includes('?') ? '&' : '?') + 'onboarding=1'; })());
     } catch {
       setError('Could not reach Supabase. Check your .env.local keys.');
     } finally {

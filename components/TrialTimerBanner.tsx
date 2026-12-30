@@ -55,6 +55,77 @@ export default function TrialTimerBanner() {
   const [showPlans, setShowPlans] = useState<boolean>(false);
   const [selectedPlan, setSelectedPlan] = useState<BillingPlan | null>(null);
   const [network, setNetwork] = useState<'MTN MoMo' | 'Airtel Money' | 'dfcu Bank'>('MTN MoMo');
+  const [instantProvider, setInstantProvider] = useState<'flutterwave' | 'pesapal' | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const paymentFlag = params.get('payment');
+    const provider = params.get('provider');
+    const txRef = params.get('tx_ref') || params.get('OrderMerchantReference');
+    if (paymentFlag !== 'success' && !params.get('OrderTrackingId')) return;
+
+    const cleanUrl = window.location.pathname;
+    if (provider === 'flutterwave' && txRef) {
+      setFeedback('Confirming your Flutterwave payment...');
+      fetch('/api/billing/verify?tx_ref=' + encodeURIComponent(txRef))
+        .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
+        .then(({ ok, d }) => {
+          if (ok && d?.ok) {
+            setFeedback('Payment confirmed! Your Revision Pass is now active. Refreshing...');
+            window.history.replaceState({}, '', cleanUrl);
+            setTimeout(() => window.location.reload(), 1200);
+          } else {
+            setError(d?.error || 'Payment confirmation pending. Please refresh in a moment.');
+          }
+        })
+        .catch(() => {
+          setError('Could not confirm payment right now. Please refresh in a moment.');
+        });
+    } else if (provider === 'pesapal' || params.get('OrderTrackingId')) {
+      setFeedback('Confirming your Pesapal payment — your Revision Pass will activate in a moment...');
+      window.history.replaceState({}, '', cleanUrl);
+      setTimeout(() => window.location.reload(), 2500);
+    }
+  }, []);
+
+  async function startInstantCheckout(provider: 'flutterwave' | 'pesapal') {
+    if (!selectedPlan) return;
+    setError('');
+    setFeedback('');
+    setInstantProvider(provider);
+    try {
+      const supabase = getBrowserSupabase();
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) {
+        setError('Please sign in first to pay.');
+        return;
+      }
+
+      const res = await fetch('/api/billing/' + provider + '/initiate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + token,
+        },
+        body: JSON.stringify({ planCode: selectedPlan.code }),
+      });
+
+      const body = await res.json().catch(() => null);
+      const targetUrl = provider === 'flutterwave' ? body?.link : body?.redirectUrl;
+      if (!res.ok || !body?.ok || !targetUrl) {
+        setError(body?.error || 'Could not start ' + provider + ' checkout right now. You can use manual MoMo below.');
+        return;
+      }
+
+      window.location.href = String(targetUrl);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Checkout failed. Please try again.');
+    } finally {
+      setInstantProvider(null);
+    }
+  }
   const [payerName, setPayerName] = useState<string>('');
   const [phoneNumber, setPhoneNumber] = useState<string>('');
   const [transactionRef, setTransactionRef] = useState<string>('');
@@ -438,7 +509,39 @@ export default function TrialTimerBanner() {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <p className="text-[12.5px] font-bold text-emerald-900">
+                    Instant Checkout &middot; Auto-Activated
+                  </p>
+                  <span className="text-[11px] font-semibold text-emerald-700">
+                    MoMo &middot; Airtel &middot; Card
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    disabled={instantProvider !== null}
+                    onClick={() => startInstantCheckout('flutterwave')}
+                    className="cursor-pointer rounded-lg bg-emerald-600 px-3 py-2 text-[13px] font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+                  >
+                    {instantProvider === 'flutterwave' ? 'Opening Flutterwave...' : 'Pay with Flutterwave'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={instantProvider !== null}
+                    onClick={() => startInstantCheckout('pesapal')}
+                    className="cursor-pointer rounded-lg bg-indigo-600 px-3 py-2 text-[13px] font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
+                  >
+                    {instantProvider === 'pesapal' ? 'Opening Pesapal...' : 'Pay with Pesapal'}
+                  </button>
+                </div>
+                <p className="mt-2 text-center text-[11px] font-medium text-slate-500">
+                  Or pay manually below and wait for confirmation
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
                   {(['MTN MoMo', 'Airtel Money', 'dfcu Bank'] as const).map((item) => (
                     <button
                       key={item}

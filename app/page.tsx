@@ -1,3 +1,4 @@
+import ExamDiagnosticPlanner from '@/components/ExamDiagnosticPlanner';
 import { BILLING_PLANS } from '@/lib/billing-plans';
 import Link from 'next/link';
 import LandingShowcase from '@/components/LandingShowcase';
@@ -85,7 +86,48 @@ export default function LandingPage() {
 
         <LandingShowcase />
 
-        <section id="features" className="space-y-6">
+        <section id="diagnostic" className="scroll-mt-24 space-y-5 rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50/70 via-white to-emerald-50/70 p-5 sm:p-8">
+        <div className="space-y-1.5">
+          <p className="text-[12px] font-semibold uppercase tracking-wide text-indigo-700">
+            Interactive Preview · Try In 10 Seconds
+          </p>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            Find your exact revision hours &amp; exam roadmap before you sign up
+          </h2>
+        </div>
+
+        <ExamDiagnosticPlanner mode="preview" />
+
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
+          <div className="space-y-1">
+            <p className="text-[12px] font-semibold uppercase tracking-wide text-emerald-700">
+              Beyond Plain PDFs · Interactive Lessons
+            </p>
+            <h3 className="text-[16px] font-bold text-slate-900">
+              Explore visual diagrams, step-by-step calculators &amp; instant quizzes
+            </h3>
+            <p className="text-[13.6px] text-slate-600">
+              Browse all 10 Cambridge syllabuses including 9701 A Level Chemistry (Born–Haber cycles, orbital repulsion &amp; live checks).
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="/syllabuses/9701"
+              className="rounded-lg bg-emerald-600 px-4 py-2 text-[13.6px] font-semibold text-white transition hover:bg-emerald-700"
+            >
+              Explore 9701 Chemistry →
+            </a>
+            <a
+              href="/syllabuses"
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-[13.6px] font-semibold text-slate-800 transition hover:bg-slate-50"
+            >
+              All 10 Syllabuses
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" className="space-y-6">
           <div className="grid grid-cols-1 items-center gap-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:grid-cols-2">
             <div className="space-y-3">
               <p className="font-mono font-semibold text-[#4f46e5]">

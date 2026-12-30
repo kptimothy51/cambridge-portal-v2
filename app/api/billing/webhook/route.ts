@@ -1,86 +1,54 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient } from '@/lib/supabase/server';
+import { fulfillPaymentOrder } from '@/lib/billing-fulfill';
 
 export async function POST(req: NextRequest) {
   try {
     const expectedHash = process.env.FLW_WEBHOOK_HASH ?? '';
     const sentHash = req.headers.get('verif-hash') ?? '';
     if (!expectedHash || sentHash !== expectedHash) {
-      return NextResponse.json({ error: 'Unauthorized webhook' }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const payload = (await req.json()) as {
-      data?: {
-        id?: number | string;
-        tx_ref?: string;
-        status?: string;
-        amount?: number;
-        currency?: string;
-      };
-    };
+    const payload = await req.json().catch(() => null);
+    if (!payload || typeof payload !== 'object') {
+      return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 });
+    }
 
-    const txRef = payload.data?.tx_ref ?? '';
+    const txRef = String(payload.data?.tx_ref ?? '').trim();
     const paymentStatus = String(payload.data?.status ?? '').toLowerCase();
-    const providerId = payload.data?.id ? String(payload.data.id) : '';
+    const providerId = payload.data?.id ? String(payload.data.id) : 'flw_webhook';
 
     if (!txRef || paymentStatus !== 'successful') {
       return NextResponse.json({ received: true });
     }
 
-    const admin = createAdminClient();
-    const { data: order, error: orderError } = await admin
-      .from('payment_orders')
-      .select('tx_ref, user_id, plan_code, duration_seconds, amount_usd, status')
-      .eq('tx_ref', txRef)
-      .maybeSingle();
+    const rawAmount = Number(payload.data?.amount);
+    const paidAmount = Number.isFinite(rawAmount) && rawAmount > 0 ? rawAmount : undefined;
+    const paidCurrency = payload.data?.currency ? String(payload.data.currency) : undefined;
 
-    if (orderError || !order) {
-      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    const result = await fulfillPaymentOrder({
+      txRef,
+      providerRef: providerId,
+      providerName: 'flutterwave',
+      paidAmount,
+      paidCurrency,
+    });
+
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: result.error ?? 'Failed to fulfill payment order' },
+        { status: result.status ?? 500 }
+      );
     }
 
-    if (order.status === 'paid') {
-      return NextResponse.json({ received: true, alreadyProcessed: true });
-    }
-
-    const now = new Date();
-    const { data: accessRow } = await admin
-      .from('user_access')
-      .select('paid_until')
-      .eq('user_id', order.user_id)
-      .maybeSingle();
-
-    const currentPaidMs = accessRow?.paid_until
-      ? new Date(accessRow.paid_until).getTime()
-      : 0;
-    const baseMs = Math.max(now.getTime(), currentPaidMs);
-    const nextPaidUntil = new Date(baseMs + order.duration_seconds * 1000).toISOString();
-
-    const { error: accessError } = await admin.from('user_access').upsert(
-      {
-        user_id: order.user_id,
-        paid_until: nextPaidUntil,
-        active_plan: order.plan_code,
-        updated_at: now.toISOString(),
-      },
-      { onConflict: 'user_id' }
-    );
-
-    if (accessError) {
-      return NextResponse.json({ error: accessError.message }, { status: 500 });
-    }
-
-    await admin
-      .from('payment_orders')
-      .update({
-        status: 'paid',
-        provider_ref: providerId || 'flw_webhook',
-        paid_at: now.toISOString(),
-      })
-      .eq('tx_ref', txRef);
-
-    return NextResponse.json({ received: true, paidUntil: nextPaidUntil });
+    return NextResponse.json({
+      received: true,
+      ok: true,
+      alreadyProcessed: Boolean(result.alreadyProcessed),
+      planCode: result.planCode,
+    });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unexpected server error';
-    return NextResponse.json({ error: message }, { status: 500 });
+    const msg = err instanceof Error ? err.message : 'Webhook error';
+    return NextResponse.json({ error: msg }, { status: 500 });
   }
 }

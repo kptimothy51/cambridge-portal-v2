@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createClient } from '@supabase/supabase-js';
 import {
   SUBJECTS,
   paperStorageKey,
@@ -31,6 +32,40 @@ import TopicalWorksheetRunner from '@/components/TopicalWorksheetRunner';
 import TrialTimerBanner from '@/components/TrialTimerBanner';
 import ConfidenceHeatmap from '@/components/ConfidenceHeatmap';
 import ParentStudentLookup from '@/components/ParentStudentLookup';
+import ExamDiagnosticPlanner from '@/components/ExamDiagnosticPlanner';
+import ExamSessionOnboardingModal from '@/components/ExamSessionOnboardingModal';
+import ExamSessionCountdown from '@/components/ExamSessionCountdown';
+import StudyQuestWidget from '@/components/StudyQuestWidget';
+
+function getWeakTopicLabels(topicsList: unknown[], checkedMap: Record<string, boolean>, sKey: string): string[] {
+  const weak: string[] = [];
+  for (const tp of topicsList) {
+    const rec = tp as { title?: string; subtopic?: string; outcomes?: Array<{ id?: string; subtopic?: string }>; items?: Array<{ id?: string; subtopic?: string }> };
+    const list = Array.isArray(rec?.outcomes) ? rec.outcomes : Array.isArray(rec?.items) ? rec.items : [];
+    const hasWeak = list.some((o) => o && typeof o.id === 'string' && !checkedMap[o.id] && !checkedMap[sKey + ':' + o.id]);
+    if (hasWeak) {
+      const label = (rec.title || rec.subtopic || '').trim();
+      if (label && !weak.includes(label)) weak.push(label);
+    }
+    if (weak.length >= 4) break;
+  }
+  return weak;
+}
+function countPortalMastery(topicsList: unknown[], checkedMap: Record<string, boolean>, sKey: string) {
+  let total = 0;
+  let mastered = 0;
+  for (const tp of topicsList) {
+    const rec = tp as { outcomes?: Array<{ id?: string }>; items?: Array<{ id?: string }> };
+    const list = Array.isArray(rec?.outcomes) ? rec.outcomes : Array.isArray(rec?.items) ? rec.items : [];
+    for (const o of list) {
+      if (o && typeof o.id === 'string') {
+        total += 1;
+        if (checkedMap[o.id] || checkedMap[sKey + ':' + o.id]) mastered += 1;
+      }
+    }
+  }
+  return { total, mastered };
+}
 
 const LEVELS: Qualification[] = [
   'Year 7',
@@ -168,7 +203,8 @@ export default function PortalPage() {
   );
 
   const [newTopicTitle, setNewTopicTitle] = useState('');
-    const [activeSection, setActiveSection] = useState<'heatmap' | 'outcomes' | 'questions' | 'worksheets' | 'all' | null>(null);
+    const [activeSection, setActiveSection] = useState<'heatmap' | 'outcomes' | 'questions' | 'worksheets' | 'all' | null>('heatmap');
+  const [plannerVersion, setPlannerVersion] = useState(0);
   const [portalRole, setPortalRole] = useState<'learner' | 'parent' | 'admin'>('learner');
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -188,16 +224,46 @@ export default function PortalPage() {
   const isParent = portalRole === 'parent';
   const [newSubtopic, setNewSubtopic] = useState('');
   const [newTier, setNewTier] = useState<Tier>('Core');
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const [authResolved, setAuthResolved] = useState(false);
+
+  useEffect(() => {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    if (!url || !key) {
+      setAuthResolved(true);
+      return;
+    }
+    const supabase = createClient(url, key);
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        setAuthUserId(data.session?.user?.id ?? null);
+        setAuthResolved(true);
+      })
+      .catch(() => {
+        setAuthResolved(true);
+      });
+    const { data: sub } = supabase.auth.onAuthStateChange((_evt, session) => {
+      setAuthUserId(session?.user?.id ?? null);
+      setAuthResolved(true);
+    });
+    return () => {
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  const masteryScopeKey = authUserId ? `user:${authUserId}:${scopeKey}` : scopeKey;
+
   const [newOutcomeText, setNewOutcomeText] = useState('');
 
   useEffect(() => {
+    if (!authResolved) return;
     let cancelled = false;
     setSyncLabel('Loading...');
 
     fetch(
-      `/api/portal/state?scope_key=${encodeURIComponent(
-        scopeKey
-      )}&paper_tab=syllabus_lo`
+      `/api/portal/state?scope_key=${encodeURIComponent(masteryScopeKey)}&paper_tab=syllabus_lo`
     )
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { payload?: SavedSyllabusPayload | null } | null) => {
@@ -209,25 +275,27 @@ export default function PortalPage() {
         if (saved?.checked && typeof saved.checked === 'object') {
           setCheckedOutcomes((prev) => ({ ...prev, ...saved.checked }));
         }
-        hydratedScopes.current.add(scopeKey);
+        hydratedScopes.current.add(masteryScopeKey);
         setSyncLabel('Saved');
       })
       .catch(() => {
         if (cancelled) return;
-        hydratedScopes.current.add(scopeKey);
+        hydratedScopes.current.add(masteryScopeKey);
         setSyncLabel('Local only');
       });
 
     return () => {
       cancelled = true;
     };
-  }, [scopeKey]);
+  }, [scopeKey, masteryScopeKey, authResolved]);
 
   function persistScope(
     nextTopics: TopicItem[],
     nextChecked: Record<string, boolean>
   ) {
-    if (!hydratedScopes.current.has(scopeKey)) return;
+    if (!authResolved || !hydratedScopes.current.has(masteryScopeKey)) return;
+    const isAdminTab = typeof window !== 'undefined' && window.sessionStorage.getItem('cambridge_portal_admin') === '1';
+    if (!authUserId && !isAdminTab) { setSyncLabel('Sign in to save'); return; }
     setSyncLabel('Saving...');
     const scopePrefix = `${scopeKey}:`;
     const scopedChecked: Record<string, boolean> = {};
@@ -241,7 +309,7 @@ export default function PortalPage() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        scope_key: scopeKey,
+        scope_key: masteryScopeKey,
         paper_tab: 'syllabus_lo',
         payload: {
           topics: nextTopics,
@@ -621,7 +689,7 @@ export default function PortalPage() {
           )}
         </div>
       <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 shadow-2xs"><div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3 shadow-2xs">{(activeSection === 'all' || activeSection === 'heatmap') && (
-<>{isParent && (<div className="mb-5"><ParentStudentLookup /></div>)}<ConfidenceHeatmap
+<>{isParent ? (<div className="mb-5"><ParentStudentLookup /></div>) : (<div className="mb-4"><ExamSessionCountdown /><ExamSessionOnboardingModal storageKey={'cambridge_exam_series_' + (authUserId || 'guest')} onConfirm={() => { setPlannerVersion((v) => v + 1); setActiveSection('heatmap'); window.setTimeout(() => { document.getElementById('diagnostic-study-plan')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 160); }} /><div id="diagnostic-study-plan" className="scroll-mt-24"><ExamDiagnosticPlanner key={plannerVersion} mode="portal" syllabusLabel={activeSubject?.code ?? '0580'} totalOutcomes={countPortalMastery(topics, checkedOutcomes, scopeKey).total || 24} masteredCount={countPortalMastery(topics, checkedOutcomes, scopeKey).mastered} partialCount={0} storageKey={'cambridge_exam_series_' + (authUserId || 'guest')} onSeriesChosen={() => setActiveSection('heatmap')} onJumpToOutcomes={() => setActiveSection('outcomes')} /></div><div className="mt-4"><StudyQuestWidget syllabusCode={activeSubject?.code ?? '0580'} masteredCount={countPortalMastery(topics, checkedOutcomes, scopeKey).mastered} totalOutcomes={countPortalMastery(topics, checkedOutcomes, scopeKey).total || 24} weakTopics={getWeakTopicLabels(topics, checkedOutcomes, scopeKey)} onOpenOutcomes={() => setActiveSection('outcomes')} /></div></div>)}<ConfidenceHeatmap
             readOnly={isParent}
             selectedTier={selectedTier}
             onTierChange={setSelectedTier} topics={topics} activeTopicId={activeTopic?.id ?? ''} selectedSubtopic={selectedSubtopic} checkedOutcomes={checkedOutcomes} onSelectSubtopic={(topicId, sub) => { setSelectedTopicId(topicId); setSelectedSubtopic(sub); }} onMarkMastered={(outcomeId, checked) => toggleOutcome(outcomeId, checked)} /></>
