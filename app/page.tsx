@@ -1,6 +1,8 @@
 import ExamDiagnosticPlanner from '@/components/ExamDiagnosticPlanner';
 import { BILLING_PLANS } from '@/lib/billing-plans';
 import Link from 'next/link';
+import PortalNavbar from '@/components/PortalNavbar';
+import StudyPlanHeroCard from '@/components/StudyPlanHeroCard';
 import LandingShowcase from '@/components/LandingShowcase';
 import TutorRequestButton from '@/components/TutorRequestButton';
 
@@ -8,46 +10,7 @@ export default function LandingPage() {
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
       <div className="mx-auto max-w-5xl px-4 py-6 space-y-12">
-        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6">
-          <Link
-            href="/"
-            className="whitespace-nowrap shrink-0 text-base font-bold tracking-tight text-slate-900"
-          >
-            Cambridge Made Easy
-          </Link>
-
-          <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
-            <Link href="/syllabuses" className="whitespace-nowrap shrink-0 transition hover:text-slate-900">
-              Syllabuses
-            </Link>
-            <a href="#features" className="whitespace-nowrap shrink-0 transition hover:text-slate-900">
-              How it works
-            </a>
-            <a href="#pricing" className="whitespace-nowrap shrink-0 transition hover:text-slate-900">
-              Pricing
-            </a>
-            <Link href="/login?role=parent" className="whitespace-nowrap shrink-0 transition hover:text-slate-900">
-              Parents
-            </Link>
-          </nav>
-
-          <div className="flex shrink-0 items-center gap-3">
-            <Link
-              href="/login"
-              className="hidden whitespace-nowrap text-sm font-medium text-slate-700 transition hover:text-slate-900 sm:inline-flex"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/login?role=learner"
-              className="whitespace-nowrap shrink-0 rounded-lg bg-[#4f46e5] px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
-            >
-              Get started
-            </Link>
-          </div>
-        </div>
-      </header>
+        <PortalNavbar />
 
         <section className="mx-auto max-w-2xl pt-4 text-center space-y-5">
           <h1
@@ -83,6 +46,7 @@ export default function LandingPage() {
             <TutorRequestButton variant="hero" label="Request tutor" />
           </div>
         </section>
+      <StudyPlanHeroCard />
 
         <LandingShowcase />
 

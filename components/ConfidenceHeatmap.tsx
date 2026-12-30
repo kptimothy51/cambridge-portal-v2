@@ -467,7 +467,7 @@ export default function ConfidenceHeatmap({
         </div>
 
         {cells.length > 0 && (
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {cells.map((cell) => {
               const ring =
                 cell.subtopic === selectedSubtopic
@@ -528,7 +528,7 @@ export default function ConfidenceHeatmap({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="rounded-lg border border-emerald-200 bg-[#ecfdf5] p-3 space-y-2">
             <h3 className="text-[13.6px] font-semibold uppercase tracking-wide text-emerald-900">
               {'Strengths (' + report.strengths.length + ')'}

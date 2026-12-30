@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import PortalNavbar from '@/components/PortalNavbar';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { SEO_SYLLABUSES, getSeoSyllabus } from '@/lib/seo-syllabuses';
@@ -83,26 +84,15 @@ export default async function SyllabusLandingPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      <header className="border-b border-slate-200 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
-          <Link href="/" className="font-bold text-slate-900 tracking-tight whitespace-nowrap">
-            Cambridge Made Easy
-          </Link>
-          <div className="flex items-center gap-4">
-            <Link href="/syllabuses" className="text-slate-600 hover:text-slate-900 whitespace-nowrap">
-              All syllabuses
-            </Link>
-            <Link
-              href={`/login?syllabus=${syllabus.code}`}
-              className="px-4 py-2 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 whitespace-nowrap"
-            >
-              Open in portal
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PortalNavbar />
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-8">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+        <div className="rounded-2xl border border-rose-200/70 bg-rose-50/70 p-4 sm:p-5 text-[13.5px] leading-relaxed text-[#475569]">
+          <p className="font-semibold text-[#0F172A]">How to use these topical resources</p>
+          <p className="mt-1">
+            Start with the <strong className="text-[#0F172A]">Heat map</strong> to spot weak topics, open <strong className="text-[#0F172A]">Outcomes</strong> for concise notes and concept cards, then practise isolated <strong className="text-[#0F172A]">Paper bank</strong> questions matching your exact paper.
+          </p>
+        </div>
         <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-5">
           <div className="flex flex-wrap items-center gap-2 text-slate-500">
             <span className="font-mono font-semibold text-indigo-700">Cambridge {syllabus.code}</span>

@@ -426,7 +426,14 @@ export default function PortalPage() {
               ? 'bg-sky-50'
               : 'bg-slate-50')
     }>
-    <main className="mx-auto max-w-5xl space-y-6 p-6 tabular-nums">
+    <main className="mx-auto max-w-7xl space-y-4 px-4 py-4 sm:px-6 tabular-nums">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-[#475569]">
+          <a href="/" className="text-[#0B5ED7] hover:underline">Home</a>
+          <span aria-hidden="true" className="text-slate-300">&rsaquo;</span>
+          <a href="/syllabuses" className="text-[#0B5ED7] hover:underline">Syllabuses</a>
+          <span aria-hidden="true" className="text-slate-300">&rsaquo;</span>
+          <span className="text-[#0F172A] font-semibold">Revision Workspace</span>
+        </nav>
       <div className="space-y-6 print:hidden">
       <header className="cme-callout flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
         <div className="space-y-1">
@@ -445,7 +452,7 @@ export default function PortalPage() {
           className={`rounded-full border px-3 py-1 text-[13.6px] font-semibold uppercase tracking-[0.04em] ${
             syncLabel === 'Saved'
               ? 'cme-mastered'
-              : 'border-blue-200 bg-white text-blue-800'
+              : 'border-slate-200 bg-white text-[#0F172A] hover:border-[#0B5ED7]/40 hover:bg-blue-50/40'
           }`}
         >
           {syncLabel}
@@ -459,7 +466,7 @@ export default function PortalPage() {
           <select
             value={level}
             onChange={(e) => handleLevelChange(e.target.value as Qualification)}
-            className="w-full rounded-lg border border-blue-200 bg-white p-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[#0F172A] shadow-2xs focus:border-[#0B5ED7] focus:ring-2 focus:ring-[#0B5ED7]/15 focus:outline-none"
           >
             {LEVELS.map((lvl) => (
               <option key={lvl} value={lvl}>
@@ -474,7 +481,7 @@ export default function PortalPage() {
           <select
             value={activeSubject?.code ?? ''}
             onChange={(e) => handleSubjectChange(e.target.value)}
-            className="w-full rounded-lg border border-blue-200 bg-white p-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[#0F172A] shadow-2xs focus:border-[#0B5ED7] focus:ring-2 focus:ring-[#0B5ED7]/15 focus:outline-none"
           >
             {subjectsForLevel.map((s) => (
               <option key={s.level + '-' + s.code} value={s.code}>
@@ -492,7 +499,7 @@ export default function PortalPage() {
               setSelectedTopicId(e.target.value);
               setSelectedSubtopic('ALL');
             }}
-            className="w-full rounded-lg border border-blue-200 bg-white p-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[#0F172A] shadow-2xs focus:border-[#0B5ED7] focus:ring-2 focus:ring-[#0B5ED7]/15 focus:outline-none"
           >
             {topics.length === 0 ? (
               <option value="">No topics yet</option>
@@ -511,7 +518,7 @@ export default function PortalPage() {
           <select
             value={selectedSubtopic}
             onChange={(e) => setSelectedSubtopic(e.target.value)}
-            className="w-full rounded-lg border border-blue-200 bg-white p-2 text-slate-900 focus:border-indigo-600 focus:outline-none"
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[#0F172A] shadow-2xs focus:border-[#0B5ED7] focus:ring-2 focus:ring-[#0B5ED7]/15 focus:outline-none"
           >
             <option value="ALL">All subtopics</option>
             {subtopics.map((sub) => (
