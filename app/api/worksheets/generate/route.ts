@@ -5,7 +5,39 @@ import { createClient } from '@supabase/supabase-js';
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
 const MAX_PDF_PAGES = 15;
 const PAGES_PER_BATCH = 3;
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const GEMINI_FALLBACK_MODELS = [
+  GEMINI_MODEL,
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
+].filter((m, idx, arr) => Boolean(m) && arr.indexOf(m) === idx);
+
+async function fetchGeminiWithFallback(baseUrl: string, init: RequestInit): Promise<Response> {
+  const retryStatuses = new Set([404, 429, 500, 502, 503, 504]);
+  let lastRes: Response | null = null;
+
+  for (let i = 0; i < GEMINI_FALLBACK_MODELS.length; i++) {
+    const model = GEMINI_FALLBACK_MODELS[i];
+    const candidateUrl = baseUrl.replace(/\/models\/[^:]+:/, '/models/' + model + ':');
+    const attempts = model === 'gemini-2.5-flash' ? 2 : 1;
+
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      const res = await fetch(candidateUrl, init);
+      if (res.ok) return res;
+      lastRes = res;
+
+      if (!retryStatuses.has(res.status)) {
+        return res;
+      }
+      if (attempt < attempts || i < GEMINI_FALLBACK_MODELS.length - 1) {
+        await new Promise((resolve) => setTimeout(resolve, 650 * attempt));
+      }
+    }
+  }
+
+  return lastRes as Response;
+}
 
 export interface WorksheetQuestion {
   id: string;
@@ -90,7 +122,7 @@ async function extractPageRange(params: {
     'Include the final answer and split markScheme into one clear marking line per mark where possible.',
   ].join('\n');
 
-  const res = await fetch(params.geminiUrl, {
+  const res = await fetchGeminiWithFallback(params.geminiUrl, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
