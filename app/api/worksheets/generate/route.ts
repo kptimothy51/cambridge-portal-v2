@@ -1,3 +1,4 @@
+export const maxDuration = 60;
 import { NextRequest, NextResponse } from 'next/server';
 import { PDFDocument } from 'pdf-lib';
 import { createClient } from '@supabase/supabase-js';
@@ -5,38 +6,44 @@ import { createClient } from '@supabase/supabase-js';
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
 const MAX_PDF_PAGES = 15;
 const PAGES_PER_BATCH = 3;
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const GEMINI_FALLBACK_MODELS = [
+  'gemini-3.5-flash-lite',
   GEMINI_MODEL,
   'gemini-3.8-flash',
   'gemini-helium',
-  'gemini-3.5-flash-lite',
 ].filter((m, idx, arr) => Boolean(m) && arr.indexOf(m) === idx);
 
 async function fetchGeminiWithFallback(baseUrl: string, init: RequestInit): Promise<Response> {
   const retryStatuses = new Set([404, 429, 500, 502, 503, 504]);
   let lastRes: Response | null = null;
+  let lastErr: unknown = null;
 
   for (let i = 0; i < GEMINI_FALLBACK_MODELS.length; i++) {
     const model = GEMINI_FALLBACK_MODELS[i];
     const candidateUrl = baseUrl.replace(/\/models\/[^:]+:/, '/models/' + model + ':');
-    const attempts = model === 'gemini-3.8-flash' ? 2 : 1;
 
-    for (let attempt = 1; attempt <= attempts; attempt++) {
-      const res = await fetch(candidateUrl, init);
+    try {
+      const res = await fetch(candidateUrl, {
+        ...init,
+        signal: AbortSignal.timeout(20000),
+      });
       if (res.ok) return res;
       lastRes = res;
 
       if (!retryStatuses.has(res.status)) {
         return res;
       }
-      if (attempt < attempts || i < GEMINI_FALLBACK_MODELS.length - 1) {
-        await new Promise((resolve) => setTimeout(resolve, 650 * attempt));
+      if (i < GEMINI_FALLBACK_MODELS.length - 1) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
       }
+    } catch (err) {
+      lastErr = err;
     }
   }
 
-  return lastRes as Response;
+  if (lastRes) return lastRes;
+  throw lastErr instanceof Error ? lastErr : new Error('All Gemini models timed out.');
 }
 
 export interface WorksheetQuestion {
