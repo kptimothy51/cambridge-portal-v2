@@ -5,12 +5,12 @@ import { createClient } from '@supabase/supabase-js';
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
 const MAX_PDF_PAGES = 15;
 const PAGES_PER_BATCH = 3;
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const GEMINI_FALLBACK_MODELS = [
   GEMINI_MODEL,
-  'gemini-2.5-flash',
-  'gemini-2.5-flash-lite',
-  'gemini-2.0-flash',
+  'gemini-3.8-flash',
+  'gemini-helium',
+  'gemini-3.5-flash-lite',
 ].filter((m, idx, arr) => Boolean(m) && arr.indexOf(m) === idx);
 
 async function fetchGeminiWithFallback(baseUrl: string, init: RequestInit): Promise<Response> {
@@ -20,7 +20,7 @@ async function fetchGeminiWithFallback(baseUrl: string, init: RequestInit): Prom
   for (let i = 0; i < GEMINI_FALLBACK_MODELS.length; i++) {
     const model = GEMINI_FALLBACK_MODELS[i];
     const candidateUrl = baseUrl.replace(/\/models\/[^:]+:/, '/models/' + model + ':');
-    const attempts = model === 'gemini-2.5-flash' ? 2 : 1;
+    const attempts = model === 'gemini-3.8-flash' ? 2 : 1;
 
     for (let attempt = 1; attempt <= attempts; attempt++) {
       const res = await fetch(candidateUrl, init);
