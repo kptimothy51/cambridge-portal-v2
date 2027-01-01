@@ -1,6 +1,7 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useState, useRef } from 'react';
+import { uploadFileDirectToSupabase } from '@/lib/direct-upload';
 
 export interface WorksheetQuestion {
   id: string;
@@ -148,6 +149,82 @@ export default function TopicalWorksheetRunner({
       cancelled = true;
     };
   }, [paperKey]);
+
+  const crispInputRef = useRef<HTMLInputElement | null>(null);
+  const [crispPdfs, setCrispPdfs] = useState<Array<{ id: string; title: string; qpFileName: string; qpStorageName: string; uploadedAt?: string }>>([]);
+  const [activeCrispId, setActiveCrispId] = useState<string>('');
+  const [crispBusy, setCrispBusy] = useState(false);
+
+  useEffect(() => {
+    if (!paperKey) return;
+    let cancelled = false;
+    fetch('/api/portal/state?scope_key=' + encodeURIComponent(paperKey) + '&paper_tab=raw_pdfs')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const rawList = Array.isArray(data.payload)
+          ? data.payload
+          : Array.isArray(data.payload?.items)
+            ? data.payload.items
+            : Array.isArray(data.items)
+              ? data.items
+              : [];
+        const list = rawList.filter((item: any) => item && item.qpStorageName);
+        setCrispPdfs(list);
+        if (list.length > 0) {
+          setActiveCrispId(list[list.length - 1].id || list[list.length - 1].qpStorageName);
+        } else {
+          setActiveCrispId('');
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [paperKey]);
+
+  async function handleCrispPdfUpload(file: File | undefined) {
+    if (!file) return;
+    setCrispBusy(true);
+    setStatus('Uploading crisp PDF straight to storage...');
+    try {
+      const uploaded = await uploadFileDirectToSupabase(file, 'raw_ws');
+      const cleanTitle = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim();
+      const res = await fetch('/api/worksheets/raw-upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paperKey,
+          title: cleanTitle || file.name,
+          qpFileName: file.name,
+          qpStorageName: uploaded.storageName,
+          msFileName: null,
+          msStorageName: null,
+        }),
+      });
+      const text = await res.text();
+      let body: any = null;
+      try { body = JSON.parse(text); } catch {}
+      if (!res.ok) {
+        throw new Error(body?.error || 'Could not save crisp PDF record.');
+      }
+      const nextEntry = {
+        id: (body?.item?.id as string) || paperKey + ':raw-' + Date.now(),
+        title: cleanTitle || file.name,
+        qpFileName: file.name,
+        qpStorageName: uploaded.storageName,
+        uploadedAt: new Date().toISOString(),
+      };
+      setCrispPdfs((prev) => [...prev, nextEntry]);
+      setActiveCrispId(nextEntry.id);
+      setStatus('Crisp PDF uploaded! (Free, instant, zero AI quota used.)');
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : 'Crisp PDF upload failed.');
+    } finally {
+      setCrispBusy(false);
+      if (crispInputRef.current) crispInputRef.current.value = '';
+    }
+  }
 
   function handlePdfUpload(file: File | undefined) {
     if (!file) return;
@@ -414,7 +491,9 @@ export default function TopicalWorksheetRunner({
       )}
 
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-200 bg-sky-50/60 p-3 print:hidden">
-        {isAdmin && (<label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-[13.6px] font-semibold text-white hover:bg-indigo-700">
+        {isAdmin && (
+            <>
+              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-indigo-600 px-4 py-2 text-[13.6px] font-semibold text-white hover:bg-indigo-700">
           <span>Upload Topical Questions PDF</span>
           <input
             type="file"
@@ -426,7 +505,25 @@ export default function TopicalWorksheetRunner({
               handlePdfUpload(picked);
             }}
           />
-        </label>)}
+        </label>
+              <button
+                type="button"
+                disabled={crispBusy}
+                onClick={() => crispInputRef.current?.click()}
+                className="inline-flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full bg-emerald-600 px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+              >
+                {crispBusy ? 'Uploading PDF...' : 'Upload Crisp PDF (Free · Instant)'}
+              </button>
+              <input
+                ref={crispInputRef}
+                type="file"
+                accept="application/pdf,.pdf"
+                className="sr-only"
+                tabIndex={-1}
+                onChange={(e) => handleCrispPdfUpload(e.target.files?.[0])}
+              />
+            </>
+          )}
 
         <input
           type="text"
@@ -734,6 +831,60 @@ export default function TopicalWorksheetRunner({
           </div>
         </div>
       )}
+          {crispPdfs.length > 0 && (() => {
+        const activePdf = crispPdfs.find((x) => x.id === activeCrispId) || crispPdfs[crispPdfs.length - 1];
+        const pdfUrl = '/api/files/download?file=' + encodeURIComponent(activePdf.qpStorageName) + '&name=' + encodeURIComponent(activePdf.qpFileName);
+        return (
+          <div className="mt-4 space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-[13.5px] font-bold text-[#0F172A]">Crisp Original PDF Worksheet</p>
+                <p className="text-[12px] text-[#475569]">{activePdf.title}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <a
+                  href={pdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0B5ED7] hover:bg-blue-50"
+                >
+                  Open full screen
+                </a>
+                <a
+                  href={pdfUrl + '&download=1'}
+                  className="rounded-lg bg-emerald-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-emerald-700"
+                >
+                  Download PDF
+                </a>
+              </div>
+            </div>
+            {crispPdfs.length > 1 && (
+              <div className="flex flex-wrap gap-1.5">
+                {crispPdfs.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveCrispId(item.id)}
+                    className={
+                      'cursor-pointer rounded-lg px-2.5 py-1 text-[12px] font-semibold transition ' +
+                      (item.id === activePdf.id
+                        ? 'bg-emerald-600 text-white'
+                        : 'border border-slate-200 bg-white text-slate-700 hover:border-emerald-300')
+                    }
+                  >
+                    {item.title}
+                  </button>
+                ))}
+              </div>
+            )}
+            <iframe
+              src={pdfUrl}
+              title={activePdf.title}
+              className="h-[680px] w-full rounded-xl border border-slate-200 bg-white"
+            />
+          </div>
+        );
+      })()}
     </section>
   );
 }
