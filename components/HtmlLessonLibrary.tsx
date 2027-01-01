@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import WorksheetWorkingPad from '@/components/WorksheetWorkingPad';
 import { BookOpen, ChevronDown, ChevronRight, ExternalLink, FileQuestion, Search, X } from 'lucide-react';
 
 export interface HtmlLibraryItem {
@@ -229,6 +230,7 @@ export default function HtmlLessonLibrary({ scopeKey, mode }: HtmlLessonLibraryP
             sandbox="allow-scripts allow-forms allow-popups"
             className="h-[700px] w-full rounded-lg border border-slate-200 bg-white"
           />
+          <WorksheetWorkingPad lessonId={selected.id} lessonTitle={selected.title} topicLabel={'Topic ' + selected.topicNum + ': ' + selected.topicTitle} />
         </div>
       ) : loading ? (
         <p className="mt-4 text-[13px] text-[#475569]">Loading interactive lesson library...</p>
