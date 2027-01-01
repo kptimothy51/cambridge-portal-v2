@@ -34,6 +34,7 @@ import ConfidenceHeatmap from '@/components/ConfidenceHeatmap';
 import ParentStudentLookup from '@/components/ParentStudentLookup';
 import ExamDiagnosticPlanner from '@/components/ExamDiagnosticPlanner';
 import ExamSessionOnboardingModal from '@/components/ExamSessionOnboardingModal';
+import HtmlLessonLibrary from '@/components/HtmlLessonLibrary';
 import ExamSessionCountdown from '@/components/ExamSessionCountdown';
 import StudyQuestWidget from '@/components/StudyQuestWidget';
 
@@ -701,6 +702,7 @@ export default function PortalPage() {
             selectedTier={selectedTier}
             onTierChange={setSelectedTier} topics={topics} activeTopicId={activeTopic?.id ?? ''} selectedSubtopic={selectedSubtopic} checkedOutcomes={checkedOutcomes} onSelectSubtopic={(topicId, sub) => { setSelectedTopicId(topicId); setSelectedSubtopic(sub); }} onMarkMastered={(outcomeId, checked) => toggleOutcome(outcomeId, checked)} /></>
 )}</div></div>
+      {(activeSection === 'outcomes' || activeSection === 'questions' || activeSection === 'worksheets') && (<HtmlLessonLibrary scopeKey={scopeKey} mode={activeSection === 'outcomes' ? 'notes' : activeSection === 'questions' ? 'questions' : 'worksheets'} />)}
       {(activeSection === 'all' || activeSection === 'outcomes') && (
 <section className="space-y-4 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2">

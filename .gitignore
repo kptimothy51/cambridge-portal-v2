@@ -40,3 +40,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 public/worksheets/
+
+/0610/
+/0620/
+/0625/
+scripts/.html-upload-manifest.json
